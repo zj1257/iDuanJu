@@ -93,7 +93,7 @@ struct SiteVerifySheet: View {
         if ok || force {
             passed = true
             status = ok ? "验证通过，正在返回…" : "已同步 Cookie，返回后重试"
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.compatSleep(for: .milliseconds(400))
             dismiss(); onDone()
         } else {
             rejectedClearance = clearance(snap) ?? ""

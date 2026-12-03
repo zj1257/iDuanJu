@@ -186,7 +186,7 @@ enum LegadoBackstage {
         }
         private func after(_ ms: Int, _ gen: Int, _ work: @escaping @MainActor () -> Void) {
             Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(ms))
+                try? await Task.compatSleep(for: .milliseconds(ms))
                 guard let self, !self.done, self.generation == gen else { return }
                 work()
             }

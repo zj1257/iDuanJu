@@ -140,7 +140,7 @@ final class CENCStreamLiveTests: XCTestCase {
         e.muted = true
  e.play(rate: 1)
         let deadline = Date().addingTimeInterval(30)
-        while e.currentTime < 1.0, Date() < deadline { try await Task.sleep(for: .milliseconds(100)) }
+        while e.currentTime < 1.0, Date() < deadline { try await Task.compatSleep(for: .milliseconds(100)) }
         let tFirst = Date().timeIntervalSince(t0)
         XCTAssertGreaterThanOrEqual(e.currentTime, 1.0, "route \(e.routeLabel)")
         e.stop()
@@ -265,7 +265,7 @@ final class CENCThrottledStartupTests: XCTestCase {
         e.muted = true
         e.play(rate: 1)
         let deadline = Date().addingTimeInterval(60)
- while e.currentTime < 1.0, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
+ while e.currentTime < 1.0, Date() < deadline { try await Task.compatSleep(for: .milliseconds(50)) }
         XCTAssertGreaterThanOrEqual(e.currentTime, 1.0)
         return Date().timeIntervalSince(t)
     }

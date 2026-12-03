@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 // MARK: - 剧星榜 (hongguo-open-player 顶部「剧星榜」入口：演员排名、人气、升降、性别筛选 → 演员主页)
 
@@ -111,7 +112,7 @@ struct ActorRankList: View {
             if plugins.isEmpty {
                 VStack(spacing: 16) {
                     DSEmptyState("暂无演员榜插件", systemImage: "star.circle", message: "安装支持演员榜（peopleRank）的插件后即可查看剧星榜。")
-                    NavigationLink(value: Route.plugins) { PillButtonLabel(title: "前往插件管理") }.buttonStyle(PressScale())
+                    NBNavigationLink(value: Route.plugins) { PillButtonLabel(title: "前往插件管理") }.buttonStyle(PressScale())
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 52)
@@ -125,7 +126,7 @@ struct ActorRankList: View {
                     if list.count >= 3 { podium(Array(list.prefix(3))).padding(.horizontal, 16) }
                     LazyVStack(spacing: 0) {
                         ForEach(Array(list.dropFirst(list.count >= 3 ? 3 : 0).enumerated()), id: \.element.id) { i, a in
-                            NavigationLink(value: Route.actor(store.celebrity(for: a))) {
+                            NBNavigationLink(value: Route.actor(store.celebrity(for: a))) {
                                 ActorRankRow(actor: a, shownRank: gender == .all ? a.rank : i + 4)
                                     .overlay(alignment: .top) { if i > 0 { Hairline().padding(.leading, 42) } }
                             }
@@ -170,7 +171,7 @@ struct ActorRankList: View {
     private func podium(_ top: [HGRankedActor]) -> some View {
         HStack(alignment: .bottom, spacing: 10) {
             ForEach([1, 0, 2], id: \.self) { i in
-                NavigationLink(value: Route.actor(store.celebrity(for: top[i]))) { PodiumCell(actor: top[i], place: i + 1) }.buttonStyle(PressScale(scale: 0.97))
+                NBNavigationLink(value: Route.actor(store.celebrity(for: top[i]))) { PodiumCell(actor: top[i], place: i + 1) }.buttonStyle(PressScale(scale: 0.97))
             }
         }
     }

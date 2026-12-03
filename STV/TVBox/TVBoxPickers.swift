@@ -56,7 +56,7 @@ struct SitePicker: View {
                 }
                 .padding(.bottom, 24)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .compatScrollDismissesKeyboard(.immediately)
             .onAppear { if let current { proxy.scrollTo(current, anchor: .center) } }
         }
     }

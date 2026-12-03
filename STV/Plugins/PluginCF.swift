@@ -2,6 +2,7 @@ import UIKit
 import WebKit
 import CryptoKit
 import SwiftUI
+import NavigationBackport
 
 /// Cloudflare pass for plugins. Every plugin gets its **own** persistent `WKWebsiteDataStore(forIdentifier:)`
 /// (iOS 17+), so a plugin's clearance / login cookies never mix with WebKit's default store, the built-in
@@ -102,7 +103,7 @@ import SwiftUI
             wv.load(URLRequest(url: url))
             let start = Date()
             while Date().timeIntervalSince(start) < Self.timeout {
-                try? await Task.sleep(for: .milliseconds(600))
+                try? await Task.compatSleep(for: .milliseconds(600))
                 guard let snap = await CFSolver.shared.snapshot(wv) else { continue }
                 let v = CFDetect.verdict(title: snap.title, domChallenge: snap.domChallenge, cookies: snap.cookies, host: host, elapsed: Date().timeIntervalSince(start))
                 if v != .waiting { return true }
@@ -130,7 +131,7 @@ import SwiftUI
         guard let wv = webs[pluginID], let host = url.host, policies[pluginID]?.allows(host) == true else { return nil }
         if wv.url?.host != host {
             wv.load(URLRequest(url: url))
-            for _ in 0..<20 where wv.isLoading { try? await Task.sleep(for: .milliseconds(300)) }
+            for _ in 0..<20 where wv.isLoading { try? await Task.compatSleep(for: .milliseconds(300)) }
         }
         let js = "const r = await fetch(u, {credentials: 'include'}); return await r.text();"
         let text = try? await wv.callAsyncJavaScript(js, arguments: ["u": url.absoluteString], in: nil, contentWorld: .page) as? String
@@ -151,7 +152,7 @@ import SwiftUI
     private func scheduleReap(_ pluginID: String) {
         reapTasks.removeValue(forKey: pluginID)?.cancel()
         reapTasks[pluginID] = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(45))
+            try? await Task.compatSleep(for: .seconds(45))
             guard let self, !Task.isCancelled, self.inflight[pluginID] == nil else { return }
             self.reapNow(pluginID)
         }
@@ -178,7 +179,7 @@ struct PluginVerifySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             PluginWebView(pluginID: pluginID, url: url, allowOAuthRedirects: allowOAuthRedirects)
                 .ignoresSafeArea(edges: .bottom)
                 .navigationTitle(url.host ?? "验证")

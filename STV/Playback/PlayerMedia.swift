@@ -165,7 +165,7 @@ struct PlayerTech: Equatable {
         inFlight.insert(b); defer { inFlight.remove(b) }
         let t = CMTime(seconds: Double(b) * Self.bucket + Self.bucket / 2, preferredTimescale: 600)
         do {
-            let (cg, _) = try await g.image(at: t)
+            let (cg, _) = try await g.compatImage(at: t)
             let img = UIImage(cgImage: cg)
             if cache.count > 120 { cache.removeAll() }
             cache[b] = img

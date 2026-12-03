@@ -192,7 +192,10 @@ final class NovelPageView: UIView {
     private let footer = UILabel()
     // Force TextKit 1 (`NSLayoutManager`) to match `NovelLayout.paginate` pixel-for-pixel;
     // iOS 16+'s default TextKit 2 computes taller CJK line heights and clips 1-2 lines at the bottom.
-    private let textView = UITextView(usingTextLayoutManager: false)
+    private let textView: UITextView = {
+        if #available(iOS 16.0, *) { return UITextView(usingTextLayoutManager: false) }
+        return UITextView(frame: .zero, textContainer: nil)
+    }()
     private var insets: UIEdgeInsets = .zero
 
     init(ref: NovelPageRef, paginator: NovelPaginator, insets: UIEdgeInsets, highlight: NovelHighlight?) {

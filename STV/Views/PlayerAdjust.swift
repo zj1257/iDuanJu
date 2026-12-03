@@ -94,7 +94,7 @@ final class PlayerAdjuster: ObservableObject {
             applySystemVolume(Float(current.value))
         }
         hideTask = Task {
-            try? await Task.sleep(for: .seconds(0.8))
+            try? await Task.compatSleep(for: .seconds(0.8))
             guard !Task.isCancelled else { return }
             withAnimation(DS.motion(DS.continuityDrawer, reduce: UIAccessibility.isReduceMotionEnabled)) { hud = nil }
         }

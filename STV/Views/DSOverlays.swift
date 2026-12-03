@@ -90,18 +90,17 @@ struct DSSheetFooter<Content: View>: View {
 
 extension View {
     /// Sheet chrome shared by all sheets: detents, drag indicator, corner radius, glass background.
-    func dsSheetChrome(_ detents: Set<PresentationDetent> = [.medium, .large], indicator: Visibility = .visible) -> some View {
-        presentationDetents(detents)
-            .presentationDragIndicator(indicator)
+    func dsSheetChrome(_ detents: Set<CompatSheetDetent> = [.medium, .large], indicator: Visibility = .visible) -> some View {
+        compatPresentationDetents(detents, indicator: indicator)
             .modifier(SheetCorner())
             .liquidSheetBackground()
     }
 
-    func dsSheet<C: View>(isPresented: Binding<Bool>, title: String, subtitle: String? = nil, detents: Set<PresentationDetent> = [.medium, .large], @ViewBuilder content: @escaping () -> C) -> some View {
+    func dsSheet<C: View>(isPresented: Binding<Bool>, title: String, subtitle: String? = nil, detents: Set<CompatSheetDetent> = [.medium, .large], @ViewBuilder content: @escaping () -> C) -> some View {
         sheet(isPresented: isPresented) { DSSheet(title, subtitle: subtitle, content: content).dsSheetChrome(detents) }
     }
 
-    func dsSheet<I: Identifiable, C: View>(item: Binding<I?>, title: @escaping (I) -> String, detents: Set<PresentationDetent> = [.medium, .large], @ViewBuilder content: @escaping (I) -> C) -> some View {
+    func dsSheet<I: Identifiable, C: View>(item: Binding<I?>, title: @escaping (I) -> String, detents: Set<CompatSheetDetent> = [.medium, .large], @ViewBuilder content: @escaping (I) -> C) -> some View {
         sheet(item: item) { i in DSSheet(title(i)) { content(i) }.dsSheetChrome(detents) }
     }
 
@@ -352,7 +351,7 @@ private struct DSToastModifier: ViewModifier {
             .task(id: message) {
                 guard let message else { return }
                 UIAccessibility.post(notification: .announcement, argument: message)
-                try? await Task.sleep(for: .seconds(message.count > 24 ? 4 : 2.4))
+                try? await Task.compatSleep(for: .seconds(message.count > 24 ? 4 : 2.4))
                 if !Task.isCancelled, self.message == message { self.message = nil }
             }
     }
@@ -384,6 +383,8 @@ struct DSSpinner: View {
         let pulse: Bool
         func makeUIView(context: Context) -> Arc { Arc() }
         func updateUIView(_ v: Arc, context: Context) { v.configure(tint: tint, line: line, pulse: pulse) }
+        // iOS 15 uses DSSpinner's existing explicit width/height frame instead.
+        @available(iOS 16.0, *)
         func sizeThatFits(_ proposal: ProposedViewSize, uiView: Arc, context: Context) -> CGSize? {
             CGSize(width: proposal.width ?? 22, height: proposal.height ?? 22)
         }

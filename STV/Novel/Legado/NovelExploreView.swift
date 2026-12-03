@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 /// Unified STVTheme novel rankings: compact source header, 2-tier horizontal board/category tabs (no cramped rail),
 /// 0-card Top 3 visual podium + full-width open hairline list.
@@ -132,7 +133,7 @@ struct NovelExploreView: View {
 
     var body: some View {
         let sources = self.sources
-        NavigationStack {
+        NBNavigationStack {
             Group {
                 if sources.isEmpty {
                     ScrollView {
@@ -145,8 +146,8 @@ struct NovelExploreView: View {
             }
             .liquidTopBar { header(sources) }
             .dsAmbient(cool: true)
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: ExploreItem.self) { item in
+            .compatNavigationBarHidden()
+            .nbNavigationDestination(for: ExploreItem.self) { item in
                 switch item.kind {
                 case .legado(let legado): NovelWebDetailView(items: [legado])
                 case .plugin(let pid, let novel): PluginNovelDetailView(pluginID: pid, item: novel)
@@ -285,7 +286,7 @@ struct NovelExploreView: View {
                     Hairline().padding(.horizontal, 16)
                     ForEach(Array(items.dropFirst(3).enumerated()), id: \.element.id) { offset, item in
                         let index = offset + 3
-                        NavigationLink(value: item) { bookRow(item, rank: index + 1) }
+                        NBNavigationLink(value: item) { bookRow(item, rank: index + 1) }
                             .buttonStyle(PressScale(scale: 0.985))
                             .overlay(alignment: .top) {
                                 if offset > 0 { Hairline().padding(.leading, 52).padding(.trailing, 16) }
@@ -295,7 +296,7 @@ struct NovelExploreView: View {
                     }
                 } else {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        NavigationLink(value: item) { bookRow(item, rank: index + 1) }
+                        NBNavigationLink(value: item) { bookRow(item, rank: index + 1) }
                             .buttonStyle(PressScale(scale: 0.985))
                             .overlay(alignment: .top) {
                                 if index > 0 { Hairline().padding(.leading, 52).padding(.trailing, 16) }
@@ -337,7 +338,7 @@ struct NovelExploreView: View {
                     .map { $0.trimmingCharacters(in: .whitespaces) }
                     .first { !$0.isEmpty } ?? ""
                 let sub = [item.author, firstTag].filter { !$0.isEmpty }.joined(separator: " · ")
-                NavigationLink(value: item) {
+                NBNavigationLink(value: item) {
                     VStack(alignment: .leading, spacing: 0) {
                         WebCover(url: item.cover, title: item.name, author: item.author, corner: 9, rank: index + 1)
                             .aspectRatio(0.71, contentMode: .fit)
@@ -491,26 +492,22 @@ struct NovelExploreView: View {
 
     private var sourceControls: some View {
         ScrollView(.vertical) {
-            ExploreControlsLayout(spacing: 6) {
-                ForEach(categories.filter { $0.group == group && $0.isControl }) { c in
-                    Group {
-                        if c.type == "text" {
-                            ExploreTextControl(category: c, enabled: !busy) { performControl(c, value: $0) }
-                        } else if c.type == "select" {
-                            Menu { ForEach(c.chars, id: \.self) { value in Button(value) { performControl(c, value: value) } } } label: {
-                                ControlChip(title: (c.displayTitle.isEmpty ? c.title : c.displayTitle) + "：" + c.value + " ▾")
-                            }
-                        } else {
-                            let on = (c.type == "toggle" ? c.value : "").contains("●") || c.title.hasPrefix("●")
-                            Button { DS.tick(); performControl(c) } label: { ControlChip(title: (c.type == "toggle" ? c.value : "") + (c.displayTitle.isEmpty ? c.title : c.displayTitle), on: on) }
-                                .buttonStyle(PressScale())
+            Group {
+                if #available(iOS 16.0, *) {
+                    ExploreControlsLayout(spacing: 6) {
+                        ForEach(controlCategories) { c in
+                            sourceControl(c)
+                                .layoutValue(key: ExploreBasisKey.self, value: c.flexBasis)
+                                .layoutValue(key: ExploreGrowKey.self, value: c.flexGrow)
+                                .layoutValue(key: ExploreWrapKey.self, value: c.wrapBefore)
                         }
                     }
-                    .disabled(busy)
-                    .layoutValue(key: ExploreBasisKey.self, value: c.flexBasis)
-                    .layoutValue(key: ExploreGrowKey.self, value: c.flexGrow)
-                    .layoutValue(key: ExploreWrapKey.self, value: c.wrapBefore)
-                    .accessibilityIdentifier("novel.rank.filter." + c.title)
+                } else {
+                    CompatFlowLayout(spacing: 6, items: controlCategories.map {
+                        CompatFlowItem(basis: $0.flexBasis, grow: $0.flexGrow, wrapBefore: $0.wrapBefore)
+                    }, measurementID: AnyHashable(controlCategories)) {
+                        ForEach(controlCategories) { c in sourceControl(c) }
+                    }
                 }
             }
             .compatOnSize { controlHeight = $0.height }
@@ -519,6 +516,28 @@ struct NovelExploreView: View {
         .frame(height: min(240, controlHeight))
         .accessibilityIdentifier("novel.rank.controls")
         .compatScrollBounceBasedOnSize()
+    }
+
+    private var controlCategories: [LegadoClient.ExploreCategory] {
+        categories.filter { $0.group == group && $0.isControl }
+    }
+
+    private func sourceControl(_ c: LegadoClient.ExploreCategory) -> some View {
+        Group {
+            if c.type == "text" {
+                ExploreTextControl(category: c, enabled: !busy) { performControl(c, value: $0) }
+            } else if c.type == "select" {
+                Menu { ForEach(c.chars, id: \.self) { value in Button(value) { performControl(c, value: value) } } } label: {
+                    ControlChip(title: (c.displayTitle.isEmpty ? c.title : c.displayTitle) + "：" + c.value + " ▾")
+                }
+            } else {
+                let on = (c.type == "toggle" ? c.value : "").contains("●") || c.title.hasPrefix("●")
+                Button { DS.tick(); performControl(c) } label: { ControlChip(title: (c.type == "toggle" ? c.value : "") + (c.displayTitle.isEmpty ? c.title : c.displayTitle), on: on) }
+                    .buttonStyle(PressScale())
+            }
+        }
+        .disabled(busy)
+        .accessibilityIdentifier("novel.rank.filter." + c.title)
     }
 
     private func select(_ category: LegadoClient.ExploreCategory) {
@@ -612,11 +631,15 @@ struct NovelExploreView: View {
     }
 }
 
+@available(iOS 16.0, *)
 private struct ExploreBasisKey: LayoutValueKey { static let defaultValue: Double = -1 }
+@available(iOS 16.0, *)
 private struct ExploreGrowKey: LayoutValueKey { static let defaultValue: Double = 0 }
+@available(iOS 16.0, *)
 private struct ExploreWrapKey: LayoutValueKey { static let defaultValue = false }
 
 /// Generic source flex widths/wrapping; not tied to any site's labels or URL formats.
+@available(iOS 16.0, *)
 private struct ExploreControlsLayout: Layout {
     var spacing: CGFloat = 6
     private func rows(_ subviews: Subviews, _ width: CGFloat) -> [[(Int, CGFloat)]] {
@@ -681,11 +704,11 @@ private struct ExploreTextControl: View {
             .compatOnChange(of: text) { value in
                 pending?.cancel()
                 guard value != category.value else { return }
-                pending = Task { do { try await Task.sleep(for: .milliseconds(450)); onValue(value) } catch {} }
+                pending = Task { do { try await Task.compatSleep(for: .milliseconds(450)); onValue(value) } catch {} }
             }
             .compatOnChange(of: enabled) { value in
                 pending?.cancel()
-                if value && text != category.value { pending = Task { do { try await Task.sleep(for: .milliseconds(450)); onValue(text) } catch {} } }
+                if value && text != category.value { pending = Task { do { try await Task.compatSleep(for: .milliseconds(450)); onValue(text) } catch {} } }
             }
             .compatOnChange(of: category.value) { value in text = value }
             .onDisappear { pending?.cancel() }

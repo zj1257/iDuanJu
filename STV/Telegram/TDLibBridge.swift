@@ -309,7 +309,7 @@ final class TDLibService: ObservableObject {
     /// Waits while a launch-time restore is in flight (≤ timeout). Returns whether TDLib is ready.
     func waitUntilSettled(timeout: TimeInterval = 12) async -> Bool {
         let start = Date()
-        while state.isStarting, Date().timeIntervalSince(start) < timeout { try? await Task.sleep(for: .milliseconds(200)) }
+        while state.isStarting, Date().timeIntervalSince(start) < timeout { try? await Task.compatSleep(for: .milliseconds(200)) }
         return state.isReady
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 @main
 struct STVApp: App {
@@ -31,9 +32,9 @@ struct STVApp: App {
                 if let r = DebugRoute.current {
                     DebugRouteHost(route: r)
                 } else if !playSeries.isEmpty {
-                    NavigationStack { VerticalPlayerView(series: HGSeries(seriesId: playSeries, title: "", cover: ""), startIndex: 0).routes() }
+                    NBNavigationStack { VerticalPlayerView(series: HGSeries(seriesId: playSeries, title: "", cover: ""), startIndex: 0).routes() }
                 } else if !actorShot.isEmpty {
-                    NavigationStack { ActorView(actor: HGCelebrity(id: actorShot, name: "", role: ProcessInfo.processInfo.environment["STV_ACTOR_ROLE"] ?? "")).routes() }
+                    NBNavigationStack { ActorView(actor: HGCelebrity(id: actorShot, name: "", role: ProcessInfo.processInfo.environment["STV_ACTOR_ROLE"] ?? "")).routes() }
                 } else if probeResolve {
                     ResolveProbeHost()
                 } else if probeRelated {
@@ -158,34 +159,34 @@ struct DebugRouteHost: View {
             #if DEBUG
             if ["ui-detail-sparse", "ui-detail-full", "ui-detail-lines"].contains(sid) {
                 NativeDetailEvidence(sparse: sid.hasSuffix("sparse"), lines: sid.hasSuffix("lines"))
-            } else { NavigationStack { DramaDetailView(series: HGSeries(seriesId: sid, title: "", cover: "")).routes() } }
+            } else { NBNavigationStack { DramaDetailView(series: HGSeries(seriesId: sid, title: "", cover: "")).routes() } }
             #else
-            NavigationStack { DramaDetailView(series: HGSeries(seriesId: sid, title: "", cover: "")).routes() }
+            NBNavigationStack { DramaDetailView(series: HGSeries(seriesId: sid, title: "", cover: "")).routes() }
             #endif
-        case .search(let q): NavigationStack { SearchView(initialQuery: q).routes() }
-        case .searchEdit: NavigationStack { SearchView(startEditingHistory: true).routes() }
-        case .actorRank: NavigationStack { ActorRankView().routes() }
-        case .profile: NavigationStack { ProfileView().routes() }
-        case .sources: NavigationStack { SourcesView().routes() }
-        case .licenses: NavigationStack { LicensesView().routes() }
-        case .history: NavigationStack { LibraryListView(kind: .history).routes() }
-        case .plugins: NavigationStack { PluginsView().routes() }
-        case .siteLog: NavigationStack { SiteLogView().routes() }
+        case .search(let q): NBNavigationStack { SearchView(initialQuery: q).routes() }
+        case .searchEdit: NBNavigationStack { SearchView(startEditingHistory: true).routes() }
+        case .actorRank: NBNavigationStack { ActorRankView().routes() }
+        case .profile: NBNavigationStack { ProfileView().routes() }
+        case .sources: NBNavigationStack { SourcesView().routes() }
+        case .licenses: NBNavigationStack { LicensesView().routes() }
+        case .history: NBNavigationStack { LibraryListView(kind: .history).routes() }
+        case .plugins: NBNavigationStack { PluginsView().routes() }
+        case .siteLog: NBNavigationStack { SiteLogView().routes() }
         case .fixturePlay(let path):
-            NavigationStack {
+            NBNavigationStack {
                 VerticalPlayerView(series: HGSeries(source: .telegram, seriesId: "fixture/1/0", title: ProcessInfo.processInfo.environment["STV_FX_TITLE"] ?? "本地彩条测试 · 非真实片源", cover: "",
                                                     duration: 60, onlineTime: 1_586_390_400, orientation: "landscape", page: URL(fileURLWithPath: path).absoluteString),
                                    startIndex: Int(ProcessInfo.processInfo.environment["STV_FX_START"] ?? "") ?? 0).routes()
             }
         case .tgPlay(let ref):
-            NavigationStack { TGPlayRouteHost(ref: ref).routes() }
+            NBNavigationStack { TGPlayRouteHost(ref: ref).routes() }
         case .site(let s, let id, let play):
             let series = HGSeries(source: s, seriesId: id, title: id.uppercased(), cover: "", orientation: "landscape")
-            NavigationStack {
+            NBNavigationStack {
                 Group { if play { VerticalPlayerView(series: series, startIndex: 0) } else { DramaDetailView(series: series) } }.routes()
             }
         case .board(let s, let c):
-            NavigationStack {
+            NBNavigationStack {
                 if let cat = Sites.provider(s)?.categories.first(where: { $0.id == c }) { BoardListView(board: BoardSpec(kind: .site(s, cat))).routes() }
             }
         }
@@ -252,7 +253,7 @@ private struct NativeDetailEvidence: View {
             : HGSeries(seriesId: "ui-detail", title: seed.title, cover: seed.cover, episodeCount: 48)
     }
     var body: some View {
-        NavigationStack { DramaDetailView(series: series, seededDetail: seed).routes() }
+        NBNavigationStack { DramaDetailView(series: series, seededDetail: seed).routes() }
     }
 }
 #endif

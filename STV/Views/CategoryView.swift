@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 /// 找剧 (ui-redesign 01–03): underline tabs 榜单 / 筛选找片.
 /// 榜单 = segmented 剧种 + tone chips + top-3 posters + ranked list rows.
@@ -129,7 +130,7 @@ struct CategoryView: View {
                                 .liquidGlass(Capsule(), interactive: true)
                             }
                         }
-                        NavigationLink(value: Route.search) { DSBarLabel(systemName: "magnifyingglass") }
+                        NBNavigationLink(value: Route.search) { DSBarLabel(systemName: "magnifyingglass") }
                             .buttonStyle(GlassPress())
                             .accessibilityLabel("搜索")
                     }
@@ -143,7 +144,7 @@ struct CategoryView: View {
                 .padding(.bottom, 24)
                 .compatScrollContent()
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .compatOnScrolled(threshold: 6) { v in scrolled = v }
             .overlay(alignment: .top) { topFade }
             .overlay(alignment: .top) {
@@ -160,7 +161,7 @@ struct CategoryView: View {
         }
         .coordinateSpace(name: "category")
         .dsAmbient(visible: !scrolled)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .task(id: pluginStore.revision) {
             await ensureInitialized()
         }
@@ -302,7 +303,7 @@ struct CategoryView: View {
     private func pluginInstallEmpty(title: String, message: String) -> some View {
         VStack(spacing: 16) {
             DSEmptyState(title, systemImage: "puzzlepiece.extension", message: message)
-            NavigationLink(value: Route.plugins) {
+            NBNavigationLink(value: Route.plugins) {
                 PillButtonLabel(title: "前往插件管理")
             }
             .buttonStyle(PressScale())

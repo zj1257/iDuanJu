@@ -110,7 +110,7 @@ final class PrefetchTests: XCTestCase {
         var st = proxy.status(tok)!
         let deadline = Date().addingTimeInterval(Double(mb) * 0.6 + 40)
         while st.bytes < mb * 1_048_576, Date() < deadline {
-            try await Task.sleep(for: .milliseconds(500)); st = proxy.status(tok)!
+            try await Task.compatSleep(for: .milliseconds(500)); st = proxy.status(tok)!
         }
         let secs = Date().timeIntervalSince(t0)
         print("PREFETCH live: budget \(mb)MB → \(st.bytes / 1_048_576)MB ahead in \(String(format: "%.1f", secs))s, contiguous until \(Int(st.until))s")
@@ -127,7 +127,7 @@ final class PrefetchTests: XCTestCase {
         // Seek: prefetch restarts from the new position.
         proxy.setPosition(tok, 300)
         let d2 = Date().addingTimeInterval(60)
-        repeat { try await Task.sleep(for: .milliseconds(500)); st = proxy.status(tok)! } while st.until < 330 && Date() < d2
+        repeat { try await Task.compatSleep(for: .milliseconds(500)); st = proxy.status(tok)! } while st.until < 330 && Date() < d2
         print("PREFETCH live: after seek to 300s → contiguous until \(Int(st.until))s, \(st.bytes / 1_048_576)MB ahead")
         XCTAssertGreaterThanOrEqual(st.until, 330)
     }
@@ -147,7 +147,7 @@ final class PrefetchTests: XCTestCase {
             let deadline = Date().addingTimeInterval(40)
             var t = 0.0
             while Date() < deadline {
-                try await Task.sleep(for: .milliseconds(500))
+                try await Task.compatSleep(for: .milliseconds(500))
                 t = await MainActor.run { player.currentTime().seconds }
                 proxy.setPosition(tok, kind == "mp4" ? 0 : t)
                 if t > 3 { break }
@@ -160,7 +160,7 @@ final class PrefetchTests: XCTestCase {
             if kind == "mp4" {
                 var st = proxy.status(tok)!
                 let d = Date().addingTimeInterval(60)
-                while st.bytes < 30 * 1_048_576, Date() < d { try await Task.sleep(for: .milliseconds(500)); st = proxy.status(tok)! }
+                while st.bytes < 30 * 1_048_576, Date() < d { try await Task.compatSleep(for: .milliseconds(500)); st = proxy.status(tok)! }
                 print("PREFETCH mp4: \(st.bytes / 1_048_576)MB cached, chunks \(proxy.mp4Chunks(tok))")
                 XCTAssertGreaterThanOrEqual(st.bytes, 30 * 1_048_576)
                 // A range crossing a chunk boundary is byte-identical to the origin.

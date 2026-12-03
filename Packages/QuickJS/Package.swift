@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "QuickJS",
-    platforms: [.iOS(.v16), .macOS(.v14)],
+    platforms: [.iOS(.v15), .macOS(.v14)],
     products: [.library(name: "CQuickJS", targets: ["CQuickJS"])],
     targets: [
         .target(

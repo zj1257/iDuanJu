@@ -11,7 +11,7 @@ final class MPVPlaybackTests: XCTestCase {
         e.muted = true
         e.play(rate: 1)
         let deadline = Date().addingTimeInterval(timeout)
-        while e.currentTime < want, Date() < deadline { try await Task.sleep(for: .milliseconds(250)) }
+        while e.currentTime < want, Date() < deadline { try await Task.compatSleep(for: .milliseconds(250)) }
         return (e.currentTime, e.routeLabel)
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import AVFoundation
 
 /// idj1 `type: "novel"` discovery + detail (SPEC_ZH §6.6).
@@ -46,7 +47,7 @@ struct PluginNovelBrowseView: View {
     private var provider: JSNovelProvider? { pluginID.isEmpty ? nil : JSNovelProvider(pluginID: pluginID) }
 
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             Group {
                 if plugins.isEmpty {
                     ScrollView {
@@ -60,7 +61,7 @@ struct PluginNovelBrowseView: View {
             }
             .liquidTopBar { header }
             .dsAmbient(cool: true)
-            .toolbar(.hidden, for: .navigationBar)
+            .compatNavigationBarHidden()
             .sheet(isPresented: $choosingSource) { sourceSheet }
             .task { reloadPlugins() }
             .task(id: pluginID) {
@@ -179,7 +180,7 @@ struct PluginNovelBrowseView: View {
     }
 
     private var sourceSheet: some View {
-        NavigationStack {
+        NBNavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(plugins) { p in
@@ -216,7 +217,7 @@ struct PluginNovelBrowseView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { choosingSource = false } } }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 
     // MARK: results
@@ -527,7 +528,7 @@ struct PluginNovelDetailView: View {
             .padding(.bottom, 88)
         }
         .dsAmbient(cool: true)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .overlay(alignment: .topLeading) { DSBackButton { dismiss() }.padding(.leading, 12).padding(.top, 6) }
         .overlay(alignment: .bottom) { if !loading && error == nil { bottomBar } }
         .fullScreenCover(item: $reading) { b in NovelReaderView(book: store.book(b.id) ?? b) }
@@ -668,7 +669,7 @@ struct PluginNovelDetailView: View {
     }
 
     private var tocSheet: some View {
-        NavigationStack {
+        NBNavigationStack {
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(chapters.enumerated()), id: \.element.id) { index, c in
@@ -762,7 +763,7 @@ struct ReviewsSheet: View {
     private var title: String { chapterID == nil ? "书评" : "段评" }
 
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if loading && items.isEmpty { DSLoading() }
@@ -921,7 +922,7 @@ struct PluginNovelAudioView: View {
     private var provider: JSNovelProvider { JSNovelProvider(pluginID: pluginID) }
 
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             VStack(spacing: 18) {
                 Spacer(minLength: 12)
                 WebCover(url: book.cover, title: book.title, author: book.author, corner: 14)

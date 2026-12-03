@@ -111,7 +111,7 @@ struct NovelMediaPlayer: View {
             clock.tick()
             guard clock.playing || (player != nil && failure == nil && clock.duration <= 0) else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await Task.compatSleep(for: .milliseconds(250))
                 guard !Task.isCancelled else { break }
                 clock.tick()
                 if !clock.playing && clock.duration > 0 { break }
@@ -131,7 +131,7 @@ struct NovelMediaPlayer: View {
     private var artwork: some View {
         BookArt(url: book["cover"], title: title, author: book["author"], maxPixelSize: CoverPixels.hero)
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .background { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color.black.shadow(.drop(color: .black.opacity(0.45), radius: 26, y: 18))).padding(1) }
+            .background { RoundedRectangle(cornerRadius: 26, style: .continuous).compatShadowFill(Color.black, color: .black.opacity(0.45), radius: 26, y: 18).padding(1) }
     }
 
     /// Floating glass transport panel.

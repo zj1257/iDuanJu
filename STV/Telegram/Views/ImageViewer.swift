@@ -23,7 +23,7 @@ struct ImageViewer: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             // Zoomed: drags pan the image instead of turning the page (zoom out, or double tap, to page again).
-            .scrollDisabled(zoomed)
+            .compatScrollDisabled(zoomed)
             .offset(y: drag)
             .simultaneousGesture(zoomed ? nil : DragGesture(minimumDistance: 20)
                 .onChanged { v in if abs(v.translation.height) > abs(v.translation.width) { drag = v.translation.height } }

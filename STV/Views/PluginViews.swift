@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UniformTypeIdentifiers
 import CoreImage.CIFilterBuiltins
 
@@ -260,12 +261,12 @@ struct PluginsView: View {
             .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackground(.hidden)
         .overlay(alignment: .bottom) { batchActionBar(filtered) }
-        .navigationDestination(isPresented: Binding(get: { activePluginID != nil }, set: { if !$0 { activePluginID = nil } })) {
+        .nbNavigationDestination(isPresented: Binding(get: { activePluginID != nil }, set: { if !$0 { activePluginID = nil } })) {
             if let id = activePluginID { PluginDetailView(id: id) }
         }
-        .navigationDestination(isPresented: Binding(get: { activeSubURL != nil }, set: { if !$0 { activeSubURL = nil } })) {
+        .nbNavigationDestination(isPresented: Binding(get: { activeSubURL != nil }, set: { if !$0 { activeSubURL = nil } })) {
             if let url = activeSubURL { PluginSubscriptionDetailView(subURL: url) }
         }
         .dsNavigation(batchMode ? "已选 \(selectedIDs.count) 项" : "插件") { navTrailing(allVisible: allVisible, updatableCount: updIDs.count) }
@@ -1607,7 +1608,7 @@ struct PluginSubscriptionDetailView: View {
             }
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackground(.hidden)
         .dsNavigation(subscription?.name.isEmpty == false ? subscription!.name : "订阅详情") {
             HStack(spacing: 6) {
                 Button {

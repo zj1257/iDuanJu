@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 enum SearchScopeMode: Hashable {
     case all
@@ -267,7 +268,7 @@ struct SearchView: View {
             if gate.searchSources.isEmpty {
                 VStack(spacing: 16) {
                     DSEmptyState("暂未安装片源插件", systemImage: "puzzlepiece.extension", message: "请前往「我的 → 插件」安装视频或短剧插件后再进行搜索。")
-                    NavigationLink(value: Route.plugins) { PillButtonLabel(title: "前往插件管理") }.buttonStyle(PressScale())
+                    NBNavigationLink(value: Route.plugins) { PillButtonLabel(title: "前往插件管理") }.buttonStyle(PressScale())
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 72)
@@ -286,7 +287,7 @@ struct SearchView: View {
         }
         .animation(DS.motion(DS.select, reduce: reduceMotion), value: submitted)
         .animation(DS.motion(DS.select, reduce: reduceMotion), value: suggestions.isEmpty)
-        .scrollDismissesKeyboard(.immediately)
+        .compatScrollDismissesKeyboard(.immediately)
         .liquidTopBar {
             let sources = gate.searchSources
             VStack(alignment: .leading, spacing: 6) {
@@ -417,7 +418,7 @@ struct SearchView: View {
                 }
             )
         }
-        .navigationDestination(isPresented: Binding(
+        .nbNavigationDestination(isPresented: Binding(
             get: { pushedSeries != nil },
             set: { if !$0 { pushedSeries = nil } }
         )) {
@@ -426,7 +427,7 @@ struct SearchView: View {
             }
         }
         .background(STVTheme.bg.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .task {
             if startEditingHistory { editingHistory = true }
             if let q = initialQuery, submitted.isEmpty, !q.isEmpty { query = q; submit() }
@@ -566,7 +567,7 @@ struct SearchView: View {
     @ViewBuilder private var suggestionList: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(suggestions, id: \.id) { item in
-                NavigationLink(value: Route.series(item)) {
+                NBNavigationLink(value: Route.series(item)) {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").font(.caption).foregroundStyle(STVTheme.tertiary)
                         Text(item.title).dsFont(15, relativeTo: .subheadline).foregroundStyle(STVTheme.text).lineLimit(1)
@@ -907,7 +908,7 @@ private struct GroupedSearchGrid: View {
                         }
                         .buttonStyle(PressScale(scale: 0.97))
                     } else {
-                        NavigationLink(value: Route.series(g.primary)) {
+                        NBNavigationLink(value: Route.series(g.primary)) {
                             cardBody(for: g)
                         }
                         .buttonStyle(PressScale(scale: 0.97))
@@ -982,7 +983,7 @@ private struct SearchGroupSourcesSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(group.items) { item in
@@ -1042,7 +1043,7 @@ private struct SearchGroupSourcesSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .compatPresentationDetents([.medium, .large])
     }
 }
 

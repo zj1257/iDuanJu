@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 enum Fmt {
@@ -127,7 +128,7 @@ extension View {
         if #available(iOS 18.0, *), let ns { self.navigationTransition(.zoom(sourceID: id, in: ns)) } else { self }
     }
     func routes() -> some View {
-        navigationDestination(for: Route.self) { r in
+        nbNavigationDestination(for: Route.self) { r in
             switch r {
             case .series(let s): DramaDetailView(series: s)
             case .board(let b): BoardListView(board: b)

@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 // Form controls and settings lists of the design system. They replace the stock Toggle / Slider / TextField / Picker /
@@ -69,7 +70,7 @@ private struct DSSwitchGlyph: View {
             }
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Capsule()
-                    .fill(Color.white.shadow(.drop(color: .black.opacity(0.18), radius: 2.5, y: 1)))
+                    .compatShadowFill(Color.white, color: .black.opacity(0.18), radius: 2.5, y: 1)
                     .frame(width: pressed ? 34 : 30, height: 24)
                     .padding(3)
             }
@@ -129,7 +130,7 @@ struct DSSlider: View {
         if #available(iOS 26.0, *), dragging {
             Color.clear.liquidGlassCapsule(tone: .clear, interactive: true)
         } else {
-            Capsule().fill(Color.white.shadow(.drop(color: .black.opacity(0.22), radius: 3, y: 1)))
+            Capsule().compatShadowFill(Color.white, color: .black.opacity(0.22), radius: 3, y: 1)
         }
     }
 
@@ -366,7 +367,7 @@ struct DSLinkRow<V: Hashable>: View {
         self.value = value
     }
     var body: some View {
-        NavigationLink(value: route) {
+        NBNavigationLink(value: route) {
             DSRowLabel(title: title, icon: icon, subtitle: subtitle, value: value, chevron: true).dsRow()
         }
         .buttonStyle(DSRowPress())
@@ -516,7 +517,7 @@ struct DSTextEditor: View {
     @FocusState private var focused: Bool
     var body: some View {
         TextEditor(text: $text)
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackground(.hidden)
             .font(mono ? .system(.footnote, design: .monospaced) : .body)
             .foregroundStyle(STVTheme.text).tint(STVTheme.accent)
             .focused($focused)

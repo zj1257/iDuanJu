@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "PythonHost",
-    platforms: [.iOS(.v16), .macOS(.v14)],
+    platforms: [.iOS(.v15), .macOS(.v14)],
     products: [.library(name: "CPythonHost", targets: ["CPythonHost"])],
     targets: [
         .target(name: "CPythonHost", path: "Sources/CPythonHost", publicHeadersPath: "include")

@@ -138,7 +138,7 @@ struct MusicHomeView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .task {
             syncChartPlatformWithEnabledSources()
             if charts.isEmpty || recommendedPlaylists.isEmpty { await reloadCharts(force: false) }

@@ -248,7 +248,7 @@ final class LiveSitesTests: XCTestCase {
     func withTimeout<T: Sendable>(_ s: Double, _ f: @escaping @Sendable () async throws -> T) async throws -> T {
         try await withThrowingTaskGroup(of: T.self) { g in
             g.addTask { try await f() }
-            g.addTask { try await Task.sleep(for: .seconds(s)); throw ProviderError.upstream("超时 \(Int(s))s") }
+            g.addTask { try await Task.compatSleep(for: .seconds(s)); throw ProviderError.upstream("超时 \(Int(s))s") }
             let v = try await g.next()!; g.cancelAll(); return v
         }
     }

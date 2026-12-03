@@ -200,8 +200,23 @@ extension TVBoxSearchField where Trailing == EmptyView {
 
 // MARK: - Layout
 
+/// Keep call sites identical while preserving the native Layout implementation on iOS 16+.
+struct ChipWrap<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        if #available(iOS 16.0, *) {
+            ChipWrapLayout(spacing: spacing) { content }
+        } else {
+            CompatFlowLayout(spacing: spacing) { content }
+        }
+    }
+}
+
 /// Chips that wrap onto as many lines as they need.
-struct ChipWrap: Layout {
+@available(iOS 16.0, *)
+private struct ChipWrapLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

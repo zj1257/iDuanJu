@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 private struct MangaScrollTopOffsetKey: PreferenceKey {
     static let defaultValue: CGFloat = 0
@@ -47,7 +48,7 @@ struct MangaHomeView: View {
                     if let error { Text(error).dsFont(13, relativeTo: .footnote).foregroundStyle(STVTheme.accentWarm).padding(.horizontal, 16) }
                     LazyVGrid(columns: layout.posterGridItems(spacing: 10), spacing: 16) {
                         ForEach(items) { m in
-                            NavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97))
+                            NBNavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97))
                                 .accessibilityIdentifier("manga.cell.\(m.mangaId)")
                                 .onAppear { if hasMore, !loading, m.id == items.last?.id { Task { await load(more: true) } } }
                         }
@@ -65,7 +66,7 @@ struct MangaHomeView: View {
                     categoryRow(prov)
                     LazyVGrid(columns: layout.posterGridItems(spacing: 10), spacing: 16) {
                         ForEach(items) { m in
-                            NavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97))
+                            NBNavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97))
                                 .accessibilityIdentifier("manga.cell.\(m.mangaId)")
                         }
                     }
@@ -79,11 +80,11 @@ struct MangaHomeView: View {
                             message: "App 保持纯净，不内置第三方漫画源。请前往「插件管理」导入外部漫画插件（.idjplugin）或添加订阅。"
                         )
                         HStack(spacing: 12) {
-                            NavigationLink(value: Route.plugins) {
+                            NBNavigationLink(value: Route.plugins) {
                                 PillButtonLabel(title: "前往安装插件")
                             }
                             .buttonStyle(PressScale())
-                            NavigationLink(value: Route.mangaLibrary) {
+                            NBNavigationLink(value: Route.mangaLibrary) {
                                 PillButtonPlain(title: "漫画书架")
                             }
                             .buttonStyle(PressScale())
@@ -104,7 +105,7 @@ struct MangaHomeView: View {
                     withAnimation(DS.select) { showBackToTop = next }
                 }
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .refreshable { await load(more: false) }
             .overlay(alignment: .bottomTrailing) {
                 if showBackToTop {
@@ -129,7 +130,7 @@ struct MangaHomeView: View {
         }
         Group {
             if embedded { list.homePageInset() }
-            else { list.liquidTopBar { VStack(spacing: 0) { MangaNavBar(); if !sources.isEmpty { sourceRow.padding(.bottom, 8) } } }.background(STVTheme.bg.ignoresSafeArea()).toolbar(.hidden, for: .navigationBar) }
+            else { list.liquidTopBar { VStack(spacing: 0) { MangaNavBar(); if !sources.isEmpty { sourceRow.padding(.bottom, 8) } } }.background(STVTheme.bg.ignoresSafeArea()).compatNavigationBarHidden() }
         }
         .task(id: "\(source?.rawValue ?? "")|\(category?.id ?? "")") { await load(more: false) }
         .onAppear { refreshSources() }
@@ -165,7 +166,7 @@ struct MangaHomeView: View {
                 .padding(.leading, 16)
             }
             .compatScrollBounceBasedOnSize(axes: .horizontal)
-            NavigationLink(value: Route.mangaLibrary) { DSBarLabel(systemName: "books.vertical") }
+            NBNavigationLink(value: Route.mangaLibrary) { DSBarLabel(systemName: "books.vertical") }
                 .buttonStyle(GlassPress())
                 .padding(.trailing, 16)
                 .accessibilityIdentifier("manga.library").accessibilityLabel("书架")
@@ -239,7 +240,7 @@ private struct MangaContinueRow: View {
                     LazyHStack(alignment: .top, spacing: 10) {
                         ForEach(recent, id: \.item.id) { p in
                             ZStack(alignment: .topTrailing) {
-                                NavigationLink(value: Route.manga(p.item)) {
+                                NBNavigationLink(value: Route.manga(p.item)) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         CoverView(url: p.item.cover, headers: p.item.source.provider.imageHeaders, corner: 10, maxPixelSize: CoverPixels.poster).frame(width: 84, height: 112)
                                             .zoomSource("manga:" + p.item.id, ns)
@@ -327,7 +328,7 @@ struct MangaLibraryView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         DSSectionHeader(title: "收藏", note: "\(favorites.count)")
                         LazyVGrid(columns: layout.posterGridItems(spacing: 10), spacing: 16) {
-                            ForEach(favorites) { m in NavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97)) }
+                            ForEach(favorites) { m in NBNavigationLink(value: Route.manga(m)) { MangaCell(item: m) }.buttonStyle(PressScale(scale: 0.97)) }
                         }
                         .padding(.horizontal, 16)
                     }
@@ -344,7 +345,7 @@ struct MangaLibraryView: View {
                         VStack(spacing: 0) {
                             ForEach(recent, id: \.item.id) { p in
                                 HStack(spacing: 12) {
-                                    NavigationLink(value: Route.manga(p.item)) {
+                                    NBNavigationLink(value: Route.manga(p.item)) {
                                         HStack(spacing: 12) {
                                             CoverView(url: p.item.cover, headers: p.item.source.provider.imageHeaders, corner: 8, maxPixelSize: CoverPixels.thumb)
                                                 .frame(width: 48, height: 64)
@@ -465,7 +466,7 @@ struct MangaDetailView: View {
     private var hero: some View {
         HStack(alignment: .bottom, spacing: 16) {
             CoverView(url: detail?.item.cover ?? item.cover, headers: provider.imageHeaders, corner: 14, maxPixelSize: CoverPixels.poster, fallback: item.cover).frame(width: 116, height: 155)
-                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.shadow(.drop(color: .black.opacity(0.28), radius: 12, y: 8))).padding(1) }
+                .background { RoundedRectangle(cornerRadius: 14, style: .continuous).compatShadowFill(Color.black, color: .black.opacity(0.28), radius: 12, y: 8).padding(1) }
             VStack(alignment: .leading, spacing: 7) {
                 DSStatus(text: item.source.label, tone: .accent)
                 Text(detail?.item.title ?? item.title).dsFont(22, .heavy, relativeTo: .title2).foregroundStyle(STVTheme.text).lineLimit(3)
@@ -636,8 +637,8 @@ struct MangaReaderView: View {
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
             // Zoomed: drags pan the image instead of turning the page (zoom out, or double tap, to page again).
-            .scrollDisabled(zoomed)
-            .onTapGesture(coordinateSpace: .local) { p in pagedTap(p, width: geo.size.width) }
+            .compatScrollDisabled(zoomed)
+            .compatOnTapLocation { p in pagedTap(p, width: geo.size.width) }
         }
     }
 

@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import NavigationBackport
 
 /// TVBox tab: 点播 / 直播, the current site or live source, search, categories and posters. Playback always goes through the
 /// shared detail page and player.
@@ -50,7 +51,7 @@ struct TVBoxHubView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .liquidTopBar { header(s) }
             .dsAmbient(cool: hub.mode == .live)
-            .toolbar(.hidden, for: .navigationBar)
+            .compatNavigationBarHidden()
             .overlay { if hub.acting { DSBusyOverlay(label: "正在执行…") } }
             .animation(DS.panel, value: hub.acting)
             .sheet(isPresented: $picking) { if let repo = s.repo { picker(repo, s) } }
@@ -107,7 +108,7 @@ struct TVBoxHubView: View {
                     if hub.mode == .vod {
                         if let site = s.site { source(site.site.name, site.site.kind) }
                     } else if let live = s.live { source(live.live.name, live.live.kind) }
-                    NavigationLink(value: Route.tvboxConfig) { DSBarLabel(systemName: "gearshape") }
+                    NBNavigationLink(value: Route.tvboxConfig) { DSBarLabel(systemName: "gearshape") }
                         .buttonStyle(GlassPress())
                         .accessibilityLabel("TVBox 配置").accessibilityIdentifier("tvbox.config")
                 }

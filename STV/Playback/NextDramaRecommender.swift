@@ -216,7 +216,7 @@ struct NextDramaOverlayCard: View {
         .task(id: pick.series.seriesId) {
             remaining = total
             while !Task.isCancelled && remaining > 0 {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await Task.compatSleep(for: .milliseconds(100))
                 if !paused {
                     remaining = max(0, remaining - 0.1)
                 }

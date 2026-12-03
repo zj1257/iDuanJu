@@ -1,10 +1,11 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 /// App palette, light + dark (follows the system). Dark is the PlutoFish mini-app palette; light is its
 /// counterpart (white surfaces on a soft grey ground). Brand blue marks focus and playback progress.
 /// Screens that must stay dark (player, image viewer, manga reader) scope `.stvLocalColorScheme(.dark)` to their
-/// own subtree + leaf hosting controller, so underlying NavigationStack pages stay in the user's light/dark theme.
+/// own subtree + leaf hosting controller, so underlying NBNavigationStack pages stay in the user's light/dark theme.
 enum STVTheme {
     static let bg = adaptive(light: (0.965, 0.961, 0.945), dark: (0.039, 0.039, 0.047))
     static let surface = adaptive(light: (1, 1, 1), dark: (0.078, 0.078, 0.094))

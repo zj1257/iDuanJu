@@ -487,12 +487,12 @@ enum LegadoWebView {
                 else if let base { w.load(URLRequest(url: base)) }
                 else { c.resume(); loaded = nil }
                 Task { @MainActor [weak self] in
-                    try? await Task.sleep(for: .seconds(timeout))
+                    try? await Task.compatSleep(for: .seconds(timeout))
                     self?.finishLoad()
                 }
             }
             // Give scripts on the page a moment (tokens are often written after load).
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.compatSleep(for: .milliseconds(600))
             let code = (js?.isEmpty == false ? js! : "document.documentElement.outerHTML")
             do {
                 let v = try await w.evaluateJavaScript("(function(){ return (\(code)); })()")

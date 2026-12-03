@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 /// Poster wall; landscape sites get 16:9 cards. Header, cells and footer are all lazy; only new cells are built on an append.
 struct VodGrid<Header: View>: View {
@@ -45,8 +46,8 @@ struct VodGrid<Header: View>: View {
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
+        .compatHideScrollIndicators()
+        .compatScrollDismissesKeyboard(.immediately)
         #if DEBUG
         .compatDefaultScrollAnchor(DebugScroll.anchor == .top ? nil : DebugScroll.anchor)
         #endif
@@ -105,7 +106,7 @@ private struct VodCellView: View {
                 .accessibilityIdentifier(item.folder ? "tvbox.folder" : "tvbox.action")
         } else {
             let s = item.series
-            NavigationLink(value: Route.series(s)) { face(s.id) }
+            NBNavigationLink(value: Route.series(s)) { face(s.id) }
                 .buttonStyle(PressScale(scale: 0.97))
                 .accessibilityIdentifier("tvbox.card")
         }
@@ -182,7 +183,7 @@ struct TVBoxContinueRow: View {
     }
 
     private func card(_ p: WatchProgress) -> some View {
-        NavigationLink(value: Route.play(p.series, p.episodeIndex)) {
+        NBNavigationLink(value: Route.play(p.series, p.episodeIndex)) {
             HStack(spacing: 10) {
                 CoverView(url: p.series.cover, corner: 9, maxPixelSize: CoverPixels.thumb).frame(width: 48, height: 64)
                 VStack(alignment: .leading, spacing: 0) {

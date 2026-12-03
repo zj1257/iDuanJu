@@ -22,11 +22,11 @@ struct PlayerTechStrip: View {
             let parts = [tech.resolution, tech.hdr ? "HDR" : "SDR", tech.codec, tech.audio,
                          tech.fps > 0 ? "\(tech.fps) fps" : ""].filter { !$0.isEmpty }
             HStack(spacing: 6) {
-                Text(parts.joined(separator: " · "))
-                if !landscape && !tech.engine.isEmpty { Text(tech.engine).accessibilityIdentifier("player.engine").opacity(0.7) }
-                if !landscape && tech.network > 0 { Text(PlayerTech.speed(tech.network)).monospacedDigit() }
+                Text(parts.joined(separator: " · ")).tracking(0.3)
+                if !landscape && !tech.engine.isEmpty { Text(tech.engine).tracking(0.3).accessibilityIdentifier("player.engine").opacity(0.7) }
+                if !landscape && tech.network > 0 { Text(PlayerTech.speed(tech.network)).tracking(0.3).monospacedDigit() }
             }
-            .font(.system(size: 11, weight: .medium)).tracking(0.3).foregroundStyle(.white.opacity(0.55))
+            .font(.system(size: 11, weight: .medium)).foregroundStyle(.white.opacity(0.55))
             .lineLimit(1).fixedSize().shadow(color: .black.opacity(0.4), radius: 2)
             .accessibilityElement(children: .combine).accessibilityIdentifier("player.tech")
         }
@@ -793,7 +793,7 @@ struct EpisodesPopover: View {
                 }
             }
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
     }
 
     private var rows: some View {
@@ -809,7 +809,7 @@ struct EpisodesPopover: View {
                     }
                 }
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .onAppear { proxy.scrollTo(current, anchor: .center) }
         }
     }

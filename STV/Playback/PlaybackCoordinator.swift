@@ -660,7 +660,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
                 resumeIfRequested()
                 let token = activation
                 Task { [weak self] in
-                    try? await Task.sleep(for: .milliseconds(250))
+                    try? await Task.compatSleep(for: .milliseconds(250))
                     guard let self, self.activation == token, !self.backgrounded else { return }
                     self.resumeIfRequested()
                 }
@@ -713,7 +713,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
         // re-reading intent so a pause pressed in the meantime always wins.
         let token = activation
         Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.compatSleep(for: .milliseconds(400))
             guard let self, self.activation == token, !self.backgrounded else { return }
             if self.restoringPiP, self.pip?.isPictureInPictureActive != true {
                 self.restoringPiP = false
@@ -787,7 +787,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
         onSleepTriggered = onTriggered
         guard mode > 0 else { return }
         sleepTimerTask = Task { @MainActor [weak self] in
-            do { try await Task.sleep(for: .seconds(mode * 60)) } catch { return }
+            do { try await Task.compatSleep(for: .seconds(mode * 60)) } catch { return }
             guard let self, self.sleepMode == mode else { return }
             self.sleepMode = 0
             self.sleepTimerTask = nil
@@ -896,7 +896,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
                 let src = try await prepare(i)
                 #if DEBUG
                 if let delay = ProcessInfo.processInfo.environment["STV_PLAYER_LOAD_DELAY"].flatMap(Double.init), delay > 0 {
-                    try await Task.sleep(for: .seconds(delay))
+                    try await Task.compatSleep(for: .seconds(delay))
                 }
                 if ProcessInfo.processInfo.environment["STV_PLAYER_LOAD_ERROR"] == "1" { throw URLError(.cannotOpenFile) }
                 #endif
@@ -1048,7 +1048,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
         watchdog = Task { @MainActor [weak self] in
             var waited = 0.0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
+                try? await Task.compatSleep(for: .milliseconds(500))
                 guard let self, !Task.isCancelled, self.activation == token, !self.hasFirstFrame else { return }
                 guard self.wantsPlayback, !self.interrupted, !self.backgrounded else { continue }
                 waited += 0.5
@@ -1137,7 +1137,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
         mediaPrefetchTask = Task { @MainActor [weak self] in
             guard let self else { return }
             if !self.series.source.isLongVideo, self.sourceResolver == nil {
-                try? await Task.sleep(for: .milliseconds(350))
+                try? await Task.compatSleep(for: .milliseconds(350))
                 guard !Task.isCancelled, self.activation == token else { return }
                 let target = i + 1
                 guard self.episodes.indices.contains(target) else { return }
@@ -1184,7 +1184,7 @@ final class PlaybackCoordinator: NSObject, @preconcurrency AVPictureInPictureCon
         gen.appliesPreferredTrackTransform = true
         gen.requestedTimeToleranceBefore = .zero
         gen.requestedTimeToleranceAfter = CMTime(seconds: 0.5, preferredTimescale: 600)
-        guard let cg = try? await gen.image(at: .zero).image else { return nil }
+        guard let cg = try? await gen.compatImage(at: .zero).image else { return nil }
         return UIImage(cgImage: cg)
     }
 

@@ -1,8 +1,9 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 /// Root-level status bar visibility gate so `.statusBarHidden` works reliably in portrait even inside
-/// nested `GeometryReader` -> `TabView` -> `NavigationStack` hierarchies on iOS 17+.
+/// nested `GeometryReader` -> `TabView` -> `NBNavigationStack` hierarchies on iOS 17+.
 @MainActor
 final class StatusBarGate: ObservableObject {
     static let shared = StatusBarGate()
@@ -46,9 +47,7 @@ final class OrientationGate: NSObject, UIApplicationDelegate {
         rotationGeneration += 1
         mask = isPad ? .all : .allButUpsideDown
         refresh()
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { _ in }
-        }
+        requestRotation(.landscapeRight)
     }
     /// 退出横屏 button.
     @MainActor static func exitLandscape() {
@@ -63,9 +62,7 @@ final class OrientationGate: NSObject, UIApplicationDelegate {
         // Constrain during the rotation, then restore sensor rotation after the transition completes.
         mask = .portrait
         refresh()
-        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) { _ in }
-        }
+        requestRotation(.portrait)
         // `requestGeometryUpdate`'s closure is an errorHandler (never called on success).
         // Restore sensor rotation after the portrait transition settles.
         Task { @MainActor in
@@ -82,16 +79,32 @@ final class OrientationGate: NSObject, UIApplicationDelegate {
             return
         }
         mask = .portrait
-        if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait))
-        }
+        requestRotation(.portrait)
         refresh()
     }
+
+    @MainActor private static func requestRotation(_ orientation: UIInterfaceOrientation) {
+        if #available(iOS 16.0, *) {
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+            let requested: UIInterfaceOrientationMask = orientation == .portrait ? .portrait : .landscapeRight
+            scene?.requestGeometryUpdate(.iOS(interfaceOrientations: requested)) { _ in }
+        } else {
+            // Before iOS 16, rotation is driven by the device orientation and supported masks.
+            UIDevice.current.setValue(orientation.rawValue, forKey: "orientation")
+            UIViewController.attemptRotationToDeviceOrientation()
+        }
+    }
+
     @MainActor private static func refresh() {
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            for win in scene.windows {
-                win.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        if #available(iOS 16.0, *) {
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for win in scene.windows {
+                    win.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+                }
             }
+        } else {
+            UIViewController.attemptRotationToDeviceOrientation()
         }
     }
 }

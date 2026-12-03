@@ -86,7 +86,7 @@ struct PlayerProgramLine: View {
                 let p = await LiveHooks.program(series, channel)
                 guard !Task.isCancelled else { return }
                 program = p
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.compatSleep(for: .seconds(60))
             }
         }
     }
@@ -152,7 +152,7 @@ struct GuidePopover: View {
             ScrollView {
                 LazyVStack(spacing: 2) { ForEach(rows) { row($0).id($0.id) } }
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .onAppear { if let on = rows.first(where: { $0.end > now }), day == 0 { proxy.scrollTo(on.id, anchor: .center) } }
         }
     }
@@ -237,7 +237,7 @@ struct ChannelsPopover: View {
                         ForEach(rows, id: \.self) { i in row(i).id(i) }
                     }
                 }
-                .scrollIndicators(.hidden)
+                .compatHideScrollIndicators()
                 .compatOnChange(of: rows) { r in if r.contains(current) { proxy.scrollTo(current, anchor: .center) } }
             }
             .overlay {

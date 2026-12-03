@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import NavigationBackport
 
 /// The merged feed, prepared off the main thread. Sorting and running every ad rule (regexes included) over up to 600 posts
 /// per channel used to happen inside `body`, several times per store change.
@@ -112,7 +113,7 @@ struct ChannelFeedView: View {
             .padding(.bottom, 24)
             .compatScrollContent()
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .refreshable { await store.refresh(only) }
         Group {
             if embedded { list.dsToast($toast, bottom: 16).homePageInset() }
@@ -170,9 +171,9 @@ struct ChannelFeedView: View {
     /// One glass capsule with the feed's four actions.
     private var tools: some View {
         HStack(spacing: 0) {
-            NavigationLink(value: Route.tgSearch(only)) { toolIcon("magnifyingglass") }.accessibilityIdentifier("tg.search").accessibilityLabel("搜索频道")
-            NavigationLink(value: Route.downloads) { toolIcon("arrow.down.circle") }.accessibilityIdentifier("tg.downloads").accessibilityLabel("下载管理")
-            NavigationLink(value: Route.tgManage) { toolIcon("slider.horizontal.3") }.accessibilityIdentifier("tg.manage").accessibilityLabel("频道管理")
+            NBNavigationLink(value: Route.tgSearch(only)) { toolIcon("magnifyingglass") }.accessibilityIdentifier("tg.search").accessibilityLabel("搜索频道")
+            NBNavigationLink(value: Route.downloads) { toolIcon("arrow.down.circle") }.accessibilityIdentifier("tg.downloads").accessibilityLabel("下载管理")
+            NBNavigationLink(value: Route.tgManage) { toolIcon("slider.horizontal.3") }.accessibilityIdentifier("tg.manage").accessibilityLabel("频道管理")
             Button { Task { await store.refresh(only) } } label: { toolIcon("arrow.clockwise") }
                 .accessibilityIdentifier("tg.refresh").accessibilityLabel("刷新")
         }

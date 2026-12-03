@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 private struct RootTabActiveKey: EnvironmentKey { static let defaultValue = true }
 extension EnvironmentValues {
@@ -26,7 +27,7 @@ struct RootTabView: View {
     @State private var outgoingTab: Int = -1
     @State private var tabDirection: CGFloat = 0
     @State private var mountedTabs: Set<Int>
-    @State private var paths = [NavigationPath(), NavigationPath(), NavigationPath(), NavigationPath(), NavigationPath(), NavigationPath(), NavigationPath()]
+    @State private var paths = [NBNavigationPath(), NBNavigationPath(), NBNavigationPath(), NBNavigationPath(), NBNavigationPath(), NBNavigationPath(), NBNavigationPath()]
     @State private var musicDragProgress: CGFloat = 0
     @Namespace private var musicPlayerNS
 
@@ -86,7 +87,7 @@ struct RootTabView: View {
             ZStack {
                 ZStack(alignment: .leading) {
                     // Deterministic lazy-mounted tab container: avoids UIKit TabView(.toolbar(.hidden)) selection
-                    // desyncs on iOS 18/26 while keeping each visited tab's NavigationStack and scroll state alive.
+                    // desyncs on iOS 18/26 while keeping each visited tab's NBNavigationStack and scroll state alive.
                     ZStack {
                         let railInset: CGFloat = metrics.useRail ? metrics.railWidth : 0
                         tabSlot(0, reserveBottomBar: !metrics.useRail, leadingRail: railInset) { HomeView() }
@@ -116,7 +117,7 @@ struct RootTabView: View {
                             }
                             if showBottomBar {
                                 GlassTabBar(selection: $tab, items: navItems) { i in
-                                    if i == tab { paths[i] = NavigationPath() }
+                                    if i == tab { paths[i] = NBNavigationPath() }
                                 }
                                 .transition(DS.transition(.move(edge: .bottom).combined(with: .opacity), reduce: reduceMotion))
                             }
@@ -159,7 +160,7 @@ struct RootTabView: View {
                     Group {
                         if showRail {
                             GlassNavigationRail(selection: $tab, items: navItems, searchTag: Self.searchTabId) { i in
-                                if i == tab { paths[i] = NavigationPath() }
+                                if i == tab { paths[i] = NBNavigationPath() }
                             }
                             .transition(DS.transition(.move(edge: .leading).combined(with: .opacity), reduce: reduceMotion))
                         }
@@ -238,18 +239,18 @@ private struct UnclippedOrRoundedShape: Shape {
 
 private struct Stack<V: View>: View {
     @Environment(\.colorScheme) private var colorScheme
-    @Binding var path: NavigationPath
+    @Binding var path: NBNavigationPath
     var reserveBottomBar: Bool = true
     var leadingRail: CGFloat = 0
     @ViewBuilder var content: V
     @Namespace private var ns
     var body: some View {
-        NavigationStack(path: $path) {
+        NBNavigationStack(path: $path) {
             content
                 .environment(\.railLeadingInset, leadingRail)
                 .padding(.leading, leadingRail)
-                .toolbar(.hidden, for: .tabBar)
-                .toolbarColorScheme(colorScheme, for: .navigationBar)
+                .compatTabBarHidden()
+                .compatToolbarColorScheme(colorScheme)
                 .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: reserveBottomBar ? GlassTabBar.clearance : 0) }
                 .routes()
         }.environment(\.zoomNS, ns)

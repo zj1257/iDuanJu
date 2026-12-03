@@ -812,7 +812,7 @@ actor HongguoClient {
                 r = try await resolvePreloadV5(vid, identity: identity)
             } catch is PlayerEmptyBody {
                 if identity.registeredAt > 0, Date().timeIntervalSince1970 - identity.registeredAt < 8 {
-                    try await Task.sleep(for: .milliseconds(1500))
+                    try await Task.compatSleep(for: .milliseconds(1500))
                     do {
                         r = try await resolvePreloadV5(vid, identity: identity)
                     } catch is PlayerEmptyBody {
@@ -1169,7 +1169,7 @@ actor HongguoClient {
         var last: Error = PlayerEmptyBody()
         for attempt in 0..<2 {
             try Task.checkCancellation()
-            if attempt > 0 { try await Task.sleep(for: .milliseconds(500)) }
+            if attempt > 0 { try await Task.compatSleep(for: .milliseconds(500)) }
             let now = Date()
             let nowMs = try await signingMillis()
             let pairs: [(String, String)]

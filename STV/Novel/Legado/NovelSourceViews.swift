@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UniformTypeIdentifiers
 
 /// 书源管理: import Legado JSON / `.js` sources, search/filter, batch-check, debug, purify rules, edit, export.
@@ -192,7 +193,7 @@ struct NovelSourcesView: View {
             }
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackground(.hidden)
         .overlay(alignment: .bottom) { batchActionBar(list) }
         .liquidTopBar {
             DSNavBar(title: managing ? "已选 \(selectedIDs.count) 项" : "书源") {
@@ -224,7 +225,7 @@ struct NovelSourcesView: View {
         }
         .dsAmbient(cool: true)
         .tint(STVTheme.accent)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .dsToast($toast, icon: "checkmark.circle.fill", bottom: managing ? 84 : 20)
         .dsConfirm("删除所选的 \(selectedIDs.count) 个书源？", isPresented: $confirmDeleteSelected,
                    message: "删除后可随时重新导入，不影响已下载的本地书籍。", confirm: "删除") {
@@ -651,7 +652,7 @@ struct NovelSearchView: View {
 
     /// Unified STVTheme 0-card search: floating glass search bar, live progress line, open hairline results.
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if activeSourceCount == 0 && groups.isEmpty {
@@ -660,7 +661,7 @@ struct NovelSearchView: View {
                         progress.padding(.horizontal, 18).padding(.top, 10)
                         LazyVStack(spacing: 0) {
                             ForEach(Array(groups.enumerated()), id: \.element.id) { i, g in
-                                NavigationLink(value: g) { resultRow(g, lead: i == 0) }
+                                NBNavigationLink(value: g) { resultRow(g, lead: i == 0) }
                                     .buttonStyle(PressScale(scale: 0.985))
                                     .overlay(alignment: .top) {
                                         if i > 0 { Hairline().padding(.leading, i == 1 ? 0 : 71) }
@@ -681,11 +682,11 @@ struct NovelSearchView: View {
                 }
                 .padding(.bottom, 40)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .compatScrollDismissesKeyboard(.immediately)
             .liquidTopBar { topBar }
             .dsAmbient(cool: true)
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: Group.self) { g in
+            .compatNavigationBarHidden()
+            .nbNavigationDestination(for: Group.self) { g in
                 switch g.kind {
                 case .legado(let items): NovelWebDetailView(items: items)
                 case .plugin(let pid, _, let item): PluginNovelDetailView(pluginID: pid, item: item)
@@ -1215,13 +1216,13 @@ struct NovelWebDetailView: View {
             if y > scrollTrack.turn + 36 { scrollTrack.turn = y; if !barCompact { barCompact = true } }
             else if y < scrollTrack.turn - 36 { scrollTrack.turn = y; if barCompact { barCompact = false } }
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .ignoresSafeArea(edges: .top)
         .background(STVTheme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { navBar }
         .overlay(alignment: .bottom) { floatingBar }
         .foregroundStyle(STVTheme.text)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .task(id: pick) { await load() }
         .task(id: cacheRefreshKey) {
             guard let book = onShelf else { cachedChapters = 0; return }

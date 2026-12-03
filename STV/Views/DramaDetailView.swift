@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 struct EpisodeRange: Hashable {
@@ -78,7 +79,7 @@ struct DramaDetailView: View {
     @State private var sourcesError: String?
     @State private var sourcesVerify: VerifyTarget?
     @State private var verifySheet: VerifyTarget?
-    /// Half-screen drawer for all episodes + deferred NavigationStack push on pick.
+    /// Half-screen drawer for all episodes + deferred NBNavigationStack push on pick.
     @State private var showAllEpisodes = false
     @State private var pendingSheetPlayIndex: Int?
     @State private var sheetPlayIndex: Int = 0
@@ -133,7 +134,7 @@ struct DramaDetailView: View {
                     .compatScrollContent()
                 }
                 .compatOnScrolled(threshold: 220) { if detailPinned != $0 { detailPinned = $0 } }
-                .scrollIndicators(.hidden)
+                .compatHideScrollIndicators()
             } else {
                 phone
             }
@@ -143,12 +144,12 @@ struct DramaDetailView: View {
         .background(STVTheme.bg.ignoresSafeArea())
         .overlay(alignment: .top) { navBar }
         .overlay(alignment: .bottom) { if !isTabletLayout { playBar } }
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .continuityZoomDestination(series.id, in: ns)
-        .navigationDestination(isPresented: $pushSheetPlay) {
+        .nbNavigationDestination(isPresented: $pushSheetPlay) {
             VerticalPlayerView(series: series, startIndex: sheetPlayIndex)
         }
-        .navigationDestination(isPresented: Binding(
+        .nbNavigationDestination(isPresented: Binding(
             get: { activeBlockVideo != nil },
             set: { if !$0 { activeBlockVideo = nil } }
         )) {
@@ -258,7 +259,7 @@ struct DramaDetailView: View {
             if y > scrollTrack.turn + 36 { scrollTrack.turn = y; if !barCompact { barCompact = true } }
             else if y < scrollTrack.turn - 36 { scrollTrack.turn = y; if barCompact { barCompact = false } }
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .compatDefaultScrollAnchor(DebugScroll.anchor)
     }
 
@@ -305,11 +306,11 @@ struct DramaDetailView: View {
                         }
                         .padding(.bottom, 36)
                     }
-                    .scrollIndicators(.hidden)
+                    .compatHideScrollIndicators()
                     .frame(width: leftW)
 
                     ScrollView { detailBody(d, showActions: false).padding(.bottom, 52) }
-                        .scrollIndicators(.hidden)
+                        .compatHideScrollIndicators()
                         .frame(maxWidth: .infinity)
                 }
                 .padding(.top, 70)
@@ -333,7 +334,7 @@ struct DramaDetailView: View {
             HStack(spacing: 0) {
                 DSBackButton(tone: overArt ? .overlay : .glass) { dismiss() }
                 Spacer(minLength: 0)
-                ShareLink(item: shareText) {
+                CompatShareLink(item: shareText) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.system(size: 15.5, weight: .semibold))
                         .foregroundStyle(overArt ? .white : STVTheme.text)
@@ -579,7 +580,7 @@ struct DramaDetailView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(STVTheme.hairline, lineWidth: 0.6))
                             }
                             ForEach(actorNames, id: \.self) { name in
-                                NavigationLink(value: Route.searchFor(name, source: series.source)) {
+                                NBNavigationLink(value: Route.searchFor(name, source: series.source)) {
                                     HStack(spacing: 4) {
                                         Image(systemName: "person.fill").font(.system(size: 9.5)).foregroundStyle(STVTheme.tertiary)
                                         Text(name).font(.system(size: 11.5, weight: .medium)).foregroundStyle(STVTheme.text).lineLimit(1)
@@ -887,9 +888,9 @@ struct DramaDetailView: View {
                                 if target.pluginID == nil { target.pluginID = pid }
                                 return target
                             }()
-                            NavigationLink(value: Route.actor(resolvedActor)) { cell }.buttonStyle(PressScale())
+                            NBNavigationLink(value: Route.actor(resolvedActor)) { cell }.buttonStyle(PressScale())
                         } else if !c.name.isEmpty {
-                            NavigationLink(value: Route.searchFor(c.name, source: series.source)) { cell }.buttonStyle(PressScale())
+                            NBNavigationLink(value: Route.searchFor(c.name, source: series.source)) { cell }.buttonStyle(PressScale())
                         } else {
                             cell
                         }
@@ -920,7 +921,7 @@ struct DramaDetailView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                 ForEach(sources) { s in
                     let on = s.id == current
-                    NavigationLink(value: Route.play(series, 0)) {
+                    NBNavigationLink(value: Route.play(series, 0)) {
                         VStack(spacing: 3) {
                             Text(s.quality ?? "默认").dsFont(15, .semibold, relativeTo: .subheadline).lineLimit(1).minimumScaleFactor(0.8)
                             Text(s.kind == .hls || s.kind == .hlsAES ? "HLS" : "MP4").font(.caption2)
@@ -964,7 +965,7 @@ struct DramaDetailView: View {
     @ViewBuilder private func relatedShelf(_ items: [HGSeries], currentId: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             DSSectionHeader(title: "同系列剧集", note: "共 \(items.count) 季", inset: 20) {
-                NavigationLink(value: Route.searchFor(SeasonParser.parse(detail?.title ?? series.title).base, source: series.source)) {
+                NBNavigationLink(value: Route.searchFor(SeasonParser.parse(detail?.title ?? series.title).base, source: series.source)) {
                     MoreLabel(title: "搜全系列", icon: "magnifyingglass")
                 }
                 .accessibilityIdentifier("detail.series.search")
@@ -975,7 +976,7 @@ struct DramaDetailView: View {
                         let on = s.seriesId == currentId
                         if on { relatedPoster(s, current: true, label: SeasonStore.label(s, in: items)) }
                         else {
-                            NavigationLink(value: Route.series(s)) { relatedPoster(s, current: false, label: SeasonStore.label(s, in: items)) }
+                            NBNavigationLink(value: Route.series(s)) { relatedPoster(s, current: false, label: SeasonStore.label(s, in: items)) }
                                 .buttonStyle(PressScale(scale: 0.97))
                         }
                     }
@@ -1116,7 +1117,7 @@ private struct RichNestedListView: View {
     var body: some View {
         LazyVStack(spacing: 10) {
             ForEach(items) { item in
-                NavigationLink(value: Route.series(item)) {
+                NBNavigationLink(value: Route.series(item)) {
                     HStack(spacing: 12) {
                         if !item.cover.isEmpty {
                             CoverView(url: item.cover, corner: 10, maxPixelSize: CoverPixels.wide, fallback: item.cover)
@@ -1295,7 +1296,7 @@ private struct DetailPlayButton: View {
 
     var body: some View {
         let frac = resume?.fraction ?? 0
-        NavigationLink(value: Route.play(series, resume?.episodeIndex)) {
+        NBNavigationLink(value: Route.play(series, resume?.episodeIndex)) {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill")
                     .font(.system(size: 13, weight: .bold))
@@ -1460,7 +1461,7 @@ private struct EpisodeCells: View {
                 .accessibilityLabel(named && !e.title.isEmpty ? e.title : "第 \(e.ep) 集")
                 .accessibilityValue(on ? "上次看到" : (watched ? "已看" : ""))
         } else {
-            NavigationLink(value: Route.play(series, i)) { label }
+            NBNavigationLink(value: Route.play(series, i)) { label }
                 .buttonStyle(PressScale(scale: 0.94))
                 .accessibilityLabel(named && !e.title.isEmpty ? e.title : "第 \(e.ep) 集")
                 .accessibilityValue(on ? "上次看到" : (watched ? "已看" : ""))
@@ -1502,7 +1503,7 @@ private struct PosterLift: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(Color.black.shadow(.drop(color: .black.opacity(0.34), radius: 14, y: 10)))
+                .compatShadowFill(Color.black, color: .black.opacity(0.34), radius: 14, y: 10)
                 .padding(1)
         }
     }
@@ -1532,7 +1533,7 @@ struct DetailRelatedShotHost: View {
     @State private var seed: HGSeriesDetail?
     @State private var loading = true
     var body: some View {
-        NavigationStack {
+        NBNavigationStack {
             Group {
                 if let seed {
                     DramaDetailView(series: series, seededDetail: seed)

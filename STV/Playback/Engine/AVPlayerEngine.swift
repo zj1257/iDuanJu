@@ -105,7 +105,7 @@ import UIKit
                 }
             }
             Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .seconds(timeout))
+                try? await Task.compatSleep(for: .seconds(timeout))
                 guard let self, self.generation == gen else { return }
                 self.cancelReadyWait()
             }

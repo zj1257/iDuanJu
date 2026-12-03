@@ -11,7 +11,7 @@ final class NovelFontsLiveTests: XCTestCase {
         for id in ["sourcesans", "wenkai", "kaiti"] {
             fonts.fetch(id)
             let end = Date().addingTimeInterval(240)
-            while !fonts.isReady(id), fonts.errors[id] == nil, Date() < end { try await Task.sleep(for: .milliseconds(500)) }
+            while !fonts.isReady(id), fonts.errors[id] == nil, Date() < end { try await Task.compatSleep(for: .milliseconds(500)) }
             XCTAssertNil(fonts.errors[id], id)
             XCTAssertTrue(fonts.isReady(id), "\(id) not available")
             let f = NovelFonts.font(id, size: 18)

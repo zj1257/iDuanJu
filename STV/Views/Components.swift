@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 // MARK: Tabs
 
@@ -90,7 +91,7 @@ struct NumberedPosterCell: View {
     let rank: Int?
     @Environment(\.zoomNS) private var ns
     var body: some View {
-        NavigationLink(value: Route.series(series)) {
+        NBNavigationLink(value: Route.series(series)) {
             VStack(alignment: .leading, spacing: 6) {
                 Color.clear
                     .aspectRatio(series.isLandscapeCover ? 16/10 : 3/4, contentMode: .fit)
@@ -171,7 +172,7 @@ struct TopRankCard: View {
     let rank: Int
     @Environment(\.zoomNS) private var ns
     var body: some View {
-        NavigationLink(value: Route.series(series)) {
+        NBNavigationLink(value: Route.series(series)) {
             Color.clear
                 .aspectRatio(0.6, contentMode: .fit)
                 .overlay { CoverView(url: series.cover, corner: 0, maxPixelSize: CoverPixels.poster) }
@@ -200,7 +201,7 @@ struct CompactRankRow: View {
     let series: HGSeries
     let rank: Int
     var body: some View {
-        NavigationLink(value: Route.series(series)) {
+        NBNavigationLink(value: Route.series(series)) {
             HStack(spacing: 10) {
                 CoverView(url: series.cover, corner: 8, maxPixelSize: CoverPixels.thumb)
                     .frame(width: 46, height: 62)
@@ -246,12 +247,12 @@ struct ContinueRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "继续观看") {
-                NavigationLink(value: Route.history) { MoreLabel() }.buttonStyle(.plain)
+                NBNavigationLink(value: Route.history) { MoreLabel() }.buttonStyle(.plain)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(items.prefix(10)) { p in
-                        NavigationLink(value: Route.series(p.series)) {
+                        NBNavigationLink(value: Route.series(p.series)) {
                             VStack(alignment: .leading, spacing: 6) {
                                 CoverView(url: p.series.cover, corner: 0, maxPixelSize: CoverPixels.poster)
                                     .frame(width: 112, height: 150)

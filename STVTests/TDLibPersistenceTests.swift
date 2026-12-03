@@ -29,7 +29,7 @@ final class TDLibPersistenceTests: XCTestCase {
 
     private func settle(_ s: TDLibService, until f: (TDAuthState) -> Bool, timeout: TimeInterval = 5) async {
         let t = Date()
-        while !f(s.state), Date().timeIntervalSince(t) < timeout { try? await Task.sleep(for: .milliseconds(50)) }
+        while !f(s.state), Date().timeIntervalSince(t) < timeout { try? await Task.compatSleep(for: .milliseconds(50)) }
     }
 
     private func login(_ s: TDLibService) async {

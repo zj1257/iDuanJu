@@ -71,7 +71,7 @@ import WebKit
         wv.load(URLRequest(url: u))
         let start = Date()
         while Date().timeIntervalSince(start) < Self.timeout {
-            try? await Task.sleep(for: .milliseconds(600))
+            try? await Task.compatSleep(for: .milliseconds(600))
             guard let snap = await snapshot(wv) else { continue }
             let elapsed = Date().timeIntervalSince(start)
             let v = CFDetect.verdict(title: snap.title, domChallenge: snap.domChallenge, cookies: snap.cookies, host: host, elapsed: elapsed)
@@ -103,7 +103,7 @@ import WebKit
     private func scheduleReap(_ host: String) {
         reapTasks.removeValue(forKey: host)?.cancel()
         reapTasks[host] = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(35))
+            try? await Task.compatSleep(for: .seconds(35))
             guard let self, !Task.isCancelled, self.inflight[host] == nil else { return }
             self.reapNow(host)
         }
@@ -124,7 +124,7 @@ import WebKit
         guard let wv = webs[host] else { return nil }
         if wv.url?.host != host {
             wv.load(URLRequest(url: u))
-            for _ in 0..<20 where wv.isLoading { try? await Task.sleep(for: .milliseconds(300)) }
+            for _ in 0..<20 where wv.isLoading { try? await Task.compatSleep(for: .milliseconds(300)) }
         }
         let js = "const r = await fetch(u, {credentials: 'include'}); return await r.text();"
         defer { scheduleReap(host) }

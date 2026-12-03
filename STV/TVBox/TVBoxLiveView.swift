@@ -67,8 +67,8 @@ struct LivePage: View {
                 .padding(.top, 4).padding(.bottom, 24)
             }
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.immediately)
+        .compatHideScrollIndicators()
+        .compatScrollDismissesKeyboard(.immediately)
         .refreshable { await pane.reload() }
         .task(id: ObjectIdentifier(pane)) { pane.ensure() }
         .compatOnChange(of: store.favoriteChannels) { pane.favoritesChanged() }

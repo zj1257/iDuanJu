@@ -2,7 +2,7 @@ name: STV
 options:
   bundleIdPrefix: com.local
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "15.0"
   createIntermediateGroups: true
   # Optional CPython runtime for Python spiders (IDJ_PYTHON=0 = without); never fails the generation.
   preGenCommand: bash scripts/fetch-ios-python.sh
@@ -13,13 +13,16 @@ packages:
   TDLibKit:
     url: https://github.com/Swiftgram/TDLibKit
     exactVersion: 1.5.2-tdlib-1.8.69-6126ecae
+  NavigationBackport:
+    path: Packages/NavigationBackport
   QuickJS:
     path: Packages/QuickJS
   PythonHost:
     path: Packages/PythonHost
   MPVKit:
     url: https://github.com/mpvkit/MPVKit
-    from: 1.0.0
+    # Pin the iOS 15-capable manifest; do not silently resolve newer binary releases.
+    exactVersion: 1.0.0
 targets:
   STV:
     type: application
@@ -32,6 +35,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: TDLibKit
+      - package: NavigationBackport
       - package: QuickJS
         product: CQuickJS
       - package: PythonHost

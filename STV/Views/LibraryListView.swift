@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 struct LibraryListView: View {
     enum Kind { case favorites, history }
@@ -27,7 +28,7 @@ struct LibraryListView: View {
                     ForEach(history) { p in HistoryRow(progress: p) }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .compatScrollContentBackground(.hidden)
                 .animation(DS.motion(DS.select, reduce: reduceMotion), value: history.map(\.id))
             }
         }
@@ -181,13 +182,13 @@ struct FavoriteManageCell: View {
                 Button(action: onToggleSelect) { cardContent }
                     .buttonStyle(PressScale(scale: 0.97))
             } else {
-                NavigationLink(value: Route.series(series)) { cardContent }
+                NBNavigationLink(value: Route.series(series)) { cardContent }
                     .buttonStyle(PressScale(scale: 0.97))
                     .contextMenu {
-                        NavigationLink(value: Route.play(series, LibraryStore.shared.progress(for: series)?.episodeIndex)) {
+                        NBNavigationLink(value: Route.play(series, LibraryStore.shared.progress(for: series)?.episodeIndex)) {
                             Label("立即播放", systemImage: "play.fill")
                         }
-                        NavigationLink(value: Route.series(series)) {
+                        NBNavigationLink(value: Route.series(series)) {
                             Label("查看详情", systemImage: "info.circle")
                         }
                         Divider()
@@ -272,7 +273,7 @@ private struct HistoryRow: View {
             // Whole row is the hit area, not just the cover / text (long-press used to miss the gaps).
             .contentShape(Rectangle())
             // Hidden link: a NavigationLink directly in a List row adds a disclosure chevron next to the ✕.
-            .background { NavigationLink(value: Route.series(p.series)) { EmptyView() }.opacity(0) }
+            .background { NBNavigationLink(value: Route.series(p.series)) { EmptyView() }.opacity(0) }
             Button { withAnimation(DS.motion(DS.select, reduce: reduceMotion)) { LibraryStore.shared.removeProgress(p.series) } } label: {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(STVTheme.tertiary)
                     .frame(width: 40, height: 44).contentShape(Rectangle())

@@ -1,5 +1,6 @@
 import Combine
 import SwiftUI
+import NavigationBackport
 
 enum HomeTab: Hashable {
     case hongguo(HGRankGenre)
@@ -464,7 +465,7 @@ struct HomeView: View {
                     }
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $scrollSourceKey)
-                    .scrollIndicators(.hidden)
+                    .compatHideScrollIndicators()
                     .task(id: Int(geo.size.width)) {
                         guard geo.size.width > 0 else { return }
                         if source != sources.first {
@@ -517,7 +518,7 @@ struct HomeView: View {
         .background { SpanReader(span: $safeSpan).ignoresSafeArea(.keyboard) }
         .overlay(alignment: .top) { header }
         .dsAmbient(visible: !pinned)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .sheet(isPresented: $showChannels, onDismiss: { reorderingSources = false; draggingSourceRow = false }) { channelPanel }
         .sheet(item: $editingFolder) { f in
             HomeFolderEditorSheet(initialFolder: f, allSources: HomeSource.allManageable) { saved in
@@ -569,7 +570,7 @@ struct HomeView: View {
                 Text("原名：\(s.rawLabel)。仅修改首页与搜索栏显示名称，不影响插件底层配置。")
             }
         }
-        .navigationDestination(isPresented: Binding(get: { pushSearchFolderID != nil }, set: { if !$0 { pushSearchFolderID = nil } })) {
+        .nbNavigationDestination(isPresented: Binding(get: { pushSearchFolderID != nil }, set: { if !$0 { pushSearchFolderID = nil } })) {
             if let fid = pushSearchFolderID {
                 SearchView(pushed: true, initialFolderID: fid)
             }
@@ -577,8 +578,8 @@ struct HomeView: View {
         .dsToast($homeToast, icon: "checkmark.circle.fill")
         .fullScreenCover(isPresented: $novelSearching) { NovelSearchView() }
         .sheet(isPresented: $showOnboarding, onDismiss: { onboardingDone = true }) { onboardingSheet }
-        .navigationDestination(isPresented: $pushOnboardingPlugins) { PluginsView() }
-        .navigationDestination(isPresented: $pushOnboardingWebDAV) { WebDAVSyncView() }
+        .nbNavigationDestination(isPresented: $pushOnboardingPlugins) { PluginsView() }
+        .nbNavigationDestination(isPresented: $pushOnboardingWebDAV) { WebDAVSyncView() }
         .compatOnChange(of: sourceRevisionToken) { _ in refreshSources() }
         .compatOnChange(of: scrollSourceKey) { nextKey in
             guard let nextKey, nextKey != source.key, let next = sources.first(where: { $0.key == nextKey }) else { return }
@@ -678,14 +679,14 @@ struct HomeView: View {
                         }
                         .buttonStyle(GlassPress()).accessibilityLabel("搜书").accessibilityIdentifier("home.search")
                     } else if let activeFolderEntry {
-                        NavigationLink(value: Route.searchInFolder(activeFolderEntry.folder.id)) {
+                        NBNavigationLink(value: Route.searchInFolder(activeFolderEntry.folder.id)) {
                             DSSearchBarLabel(placeholder: "在「\(activeFolderEntry.folder.name)」\(activeFolderEntry.members.count) 个片源中搜索")
                                 .padding(.horizontal, 14).frame(height: 42).contentShape(Capsule())
                                 .background(YMControlSurface(shape: Capsule(style: .continuous), floating: true))
                         }
                         .buttonStyle(GlassPress()).accessibilityLabel("搜索当前文件夹").accessibilityIdentifier("home.search")
                     } else {
-                        NavigationLink(value: Route.searchFromSource(activeSearchSource)) {
+                        NBNavigationLink(value: Route.searchFromSource(activeSearchSource)) {
                             DSSearchBarLabel()
                                 .padding(.horizontal, 14).frame(height: 42).contentShape(Capsule())
                                 .background(YMControlSurface(shape: Capsule(style: .continuous), floating: true))
@@ -1668,7 +1669,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 28)
             }
-            .scrollDisabled(draggingSourceRow)
+            .compatScrollDisabled(draggingSourceRow)
             .onAppear {
                 guard !didInitChannelBuckets else { return }
                 didInitChannelBuckets = true
@@ -2018,11 +2019,11 @@ private struct HomePluginsEmptyPage: View {
                     systemImage: "puzzlepiece.extension",
                     message: "App 保持纯净，不内置第三方片源与插件。你可以导入外部 .idjplugin 插件包、添加订阅，或向右滑动使用频道、漫画与小说。"
                 )
-                NavigationLink(value: Route.plugins) {
+                NBNavigationLink(value: Route.plugins) {
                     PillButtonLabel(title: "前往安装插件")
                 }
                 .buttonStyle(PressScale())
-                NavigationLink(value: Route.webdav) {
+                NBNavigationLink(value: Route.webdav) {
                     Text("从 PC / 手机备份还原 (.idjbackup)")
                         .dsFont(14, .semibold)
                         .foregroundStyle(STVTheme.accent)
@@ -2036,7 +2037,7 @@ private struct HomePluginsEmptyPage: View {
             .padding(.horizontal, 24)
             .padding(.bottom, max(header.tabBar, 80) + 24)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
     }
 }
 
@@ -2090,7 +2091,7 @@ private struct HomeFeedPage: View {
             .padding(.bottom, 24)
             .compatScrollContent()
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .compatDefaultScrollAnchor(Self.debugAnchor)
         .accessibilityIdentifier("home.page.\(source.label)")
         .homePageInset()
@@ -2112,7 +2113,7 @@ private struct HomeFeedPage: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 8) {
                 ForEach(Array(boards.enumerated()), id: \.element.id) { i, b in
-                    NavigationLink(value: Route.board(b)) { Text(b.title) }
+                    NBNavigationLink(value: Route.board(b)) { Text(b.title) }
                     .buttonStyle(ToneChipStyle(on: i == 0, neutral: true))
                     .accessibilityIdentifier("home.sub.\(b.title)")
                 }
@@ -2401,7 +2402,7 @@ private struct PluginEditorialFeed: View {
             }
             .padding(.bottom, 24)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .homePageInset()
     }
 
@@ -2450,7 +2451,7 @@ private struct PluginEditorialFeed: View {
             .padding(.bottom, 24)
             .compatScrollContent()
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .accessibilityIdentifier("home.page.\(source.label)")
         .homePageInset()
         .refreshable {
@@ -2548,7 +2549,7 @@ private struct DynamicSiteFeed: View {
                     withAnimation(DS.select) { showBackToTop = next }
                 }
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .accessibilityIdentifier("home.page.\(source.label)")
             .refreshable { await refresh() }
             .overlay(alignment: .bottomTrailing) {
@@ -3040,7 +3041,7 @@ private struct PosterHero: View {
                     if isTablet {
                         tabletPage(s, rank: i + 1)
                     } else {
-                        NavigationLink(value: Route.series(s)) { page(s, rank: i + 1) }.buttonStyle(.plain)
+                        NBNavigationLink(value: Route.series(s)) { page(s, rank: i + 1) }.buttonStyle(.plain)
                     }
                 }
                 .tag(i)
@@ -3058,11 +3059,11 @@ private struct PosterHero: View {
                 .strokeBorder(Color.white.opacity(0.22), style: StrokeStyle(lineWidth: 1.15, lineCap: .round, dash: [7, 5]))
         )
         // Shadow of a plain shape behind the card: radius stays inside horizontal pagePadding so the pager never clips it.
-        .background { RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Color.black.shadow(.drop(color: .black.opacity(isTablet ? 0.20 : 0.22), radius: isTablet ? 14 : 15, y: isTablet ? 8 : 14))).padding(1) }
+        .background { RoundedRectangle(cornerRadius: corner, style: .continuous).compatShadowFill(Color.black, color: .black.opacity(isTablet ? 0.20 : 0.22), radius: isTablet ? 14 : 15, y: isTablet ? 8 : 14).padding(1) }
         // Auto-advance only when visible on screen and foregrounded; off-screen sources stay completely idle.
         .task(id: "\(picks.count)-\(index)-\(canAutoAdvance)") {
             guard canAutoAdvance else { return }
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.compatSleep(for: .seconds(6))
             guard !Task.isCancelled else { return }
             withAnimation(DS.motion(.easeInOut(duration: 0.5), reduce: reduceMotion)) { index = (index + 1) % picks.count }
         }
@@ -3158,7 +3159,7 @@ private struct PosterHero: View {
                 }
                 Spacer(minLength: 14)
                 HStack(spacing: 10) {
-                    NavigationLink(value: Route.play(s, prog?.episodeIndex ?? 0)) {
+                    NBNavigationLink(value: Route.play(s, prog?.episodeIndex ?? 0)) {
                         HStack(spacing: 7) {
                             Image(systemName: "play.fill").font(.system(size: 13, weight: .bold))
                             Text(playTitle).font(.system(size: 14.5, weight: .semibold))
@@ -3184,7 +3185,7 @@ private struct PosterHero: View {
                     .buttonStyle(PressScale(scale: 0.97))
                     .accessibilityLabel(playTitle)
 
-                    NavigationLink(value: Route.series(s)) {
+                    NBNavigationLink(value: Route.series(s)) {
                         Text("详情")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(.white)
@@ -3209,7 +3210,7 @@ private struct PosterHero: View {
 
             Spacer(minLength: 8)
 
-            NavigationLink(value: Route.series(s)) {
+            NBNavigationLink(value: Route.series(s)) {
                 CoverView(url: s.cover, corner: 16, maxPixelSize: landscape ? CoverPixels.wide : CoverPixels.poster)
                     .frame(width: posterW, height: posterH)
                     .overlay(YMWobblyFrame(seed: UInt64(abs(s.id.hashValue) % 97 + 11), inset: -2).stroke(Color.white.opacity(0.45), lineWidth: 1.35))
@@ -3326,7 +3327,7 @@ struct HomeContinueRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             DSSectionHeader(title: "继续观看", inset: layout.pagePadding) {
-                NavigationLink(value: Route.history) { MoreLabel() }.buttonStyle(.plain).accessibilityIdentifier("home.more.继续观看")
+                NBNavigationLink(value: Route.history) { MoreLabel() }.buttonStyle(.plain).accessibilityIdentifier("home.more.继续观看")
             }
             if layout.continueGridCols > 0 {
                 let cols = Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: layout.continueGridCols)
@@ -3341,10 +3342,10 @@ struct HomeContinueRow: View {
                     LazyHStack(spacing: 10) {
                         ForEach(items) { p in
                             ZStack(alignment: .trailing) {
-                                NavigationLink(value: Route.series(p.series)) { card(p) }
+                                NBNavigationLink(value: Route.series(p.series)) { card(p) }
                                     .buttonStyle(PressScale(scale: 0.98))
                                     .contextMenu { Button("删除观看记录", systemImage: "trash", role: .destructive) { LibraryStore.shared.removeProgress(p.series) } }
-                                NavigationLink(value: Route.play(p.series, p.episodeIndex)) { playButton }
+                                NBNavigationLink(value: Route.play(p.series, p.episodeIndex)) { playButton }
                                     .buttonStyle(PressScale()).padding(.trailing, 12)
                                     .accessibilityLabel("继续播放 \(p.series.title)")
                             }
@@ -3361,7 +3362,7 @@ struct HomeContinueRow: View {
     private func tabletContinueCard(_ p: WatchProgress) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottomTrailing) {
-                NavigationLink(value: Route.series(p.series)) {
+                NBNavigationLink(value: Route.series(p.series)) {
                     Color.clear
                         .aspectRatio(16 / 9, contentMode: .fit)
                         .overlay {
@@ -3404,7 +3405,7 @@ struct HomeContinueRow: View {
                 .buttonStyle(PressScale(scale: 0.98))
                 .contextMenu { Button("删除观看记录", systemImage: "trash", role: .destructive) { LibraryStore.shared.removeProgress(p.series) } }
 
-                NavigationLink(value: Route.play(p.series, p.episodeIndex)) {
+                NBNavigationLink(value: Route.play(p.series, p.episodeIndex)) {
                     Image(systemName: "play.fill")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(.white)
@@ -3474,7 +3475,7 @@ struct HomeShelf: View {
         VStack(alignment: .leading, spacing: 12) {
             DSSectionHeader(title: title, note: note, inset: layout.pagePadding) {
                 if let more {
-                    NavigationLink(value: Route.board(more)) { MoreLabel() }.buttonStyle(.plain).accessibilityIdentifier("home.more.\(title)")
+                    NBNavigationLink(value: Route.board(more)) { MoreLabel() }.buttonStyle(.plain).accessibilityIdentifier("home.more.\(title)")
                 }
             }
             if !items.isEmpty {

@@ -149,7 +149,7 @@ final class TDLibKitEngine: TDEngine, @unchecked Sendable {
         // Wait for replies: stop 3 s after the last one, or at `timeout`.
         let start = Date(); var lastCount = 0; var quietSince = Date()
         while Date().timeIntervalSince(start) < timeout {
-            try await Task.sleep(for: .milliseconds(500))
+            try await Task.compatSleep(for: .milliseconds(500))
             gotLock.lock(); let n = got.count; gotLock.unlock()
             if n != lastCount { lastCount = n; quietSince = Date() }
             if n > 0 && Date().timeIntervalSince(quietSince) > 3 { break }

@@ -29,7 +29,7 @@ final class TDMockEngine: TDEngine, @unchecked Sendable {
         startCalls += 1
         self.dir = dir; key = dbKey
         onState?(.starting)
-        try? await Task.sleep(for: .milliseconds(150))
+        try? await Task.compatSleep(for: .milliseconds(150))
         if mode == .ready { writeSession(); onState?(.ready("测试账号")); return }
         if let b = binlog, let saved = try? String(contentsOf: b, encoding: .utf8) {
             if saved == "session:" + dbKey { onState?(.ready("测试账号")) }

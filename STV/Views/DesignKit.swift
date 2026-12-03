@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 
 // i短剧 redesign building blocks (ui-redesign/styles.css + video.css). Colours come from STVTheme; every size here
@@ -107,7 +108,7 @@ private struct DSCardGround: ViewModifier {
                 // Inside a glass sheet a card is only a quiet fill, so the sheet stays one piece of glass.
                 shape.fill(STVTheme.glass)
             } else if scheme == .light {
-                shape.fill(STVTheme.card.shadow(.drop(color: STVTheme.shadowSoft, radius: 14, y: 10)))
+                shape.compatShadowFill(STVTheme.card, color: STVTheme.shadowSoft, radius: 14, y: 10)
             } else {
                 shape.fill(STVTheme.card)
             }
@@ -443,7 +444,11 @@ private struct ToneChipBody<L: View>: View {
                 content.liquidGlassCapsule(tone: on && !neutral ? .tinted(STVTheme.accentSoft) : .regular, interactive: true)
             } else {
                 content.background {
-                    Capsule().fill(on && neutral ? AnyShapeStyle(fill.shadow(.drop(color: STVTheme.shadowThumb, radius: 3, y: 1.5))) : AnyShapeStyle(fill))
+                    if on && neutral {
+                        Capsule().compatShadowFill(fill, color: STVTheme.shadowThumb, radius: 3, y: 1.5)
+                    } else {
+                        Capsule().fill(fill)
+                    }
                     if on {
                         Capsule().strokeBorder(rim, lineWidth: 1.0)
                     } else {
@@ -645,22 +650,87 @@ struct DSNavBar<Leading: View, Trailing: View>: View {
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     var body: some View {
-        DSNavBarLayout {
-            Text(title).dsFont(17, .semibold, relativeTo: .headline).foregroundStyle(STVTheme.text).lineLimit(1)
-                .truncationMode(.tail)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("nav.title")
-            HStack(spacing: 8) { leading }
-            LiquidGlassGroup(spacing: 8) { HStack(spacing: 8) { trailing } }
+        Group {
+            if #available(iOS 16.0, *) {
+                DSNavBarLayout {
+                    titleLabel
+                    HStack(spacing: 8) { leading }
+                    LiquidGlassGroup(spacing: 8) { HStack(spacing: 8) { trailing } }
+                }
+            } else {
+                DSNavBarLegacyLayout(title: titleLabel, leading: HStack(spacing: 8) { leading },
+                                     trailing: LiquidGlassGroup(spacing: 8) { HStack(spacing: 8) { trailing } })
+            }
         }
         .frame(height: 44)
         .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 8)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
+
+    private var titleLabel: some View {
+        Text(title).dsFont(17, .semibold, relativeTo: .headline).foregroundStyle(STVTheme.text).lineLimit(1)
+            .truncationMode(.tail)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("nav.title")
+    }
+}
+
+/// Geometry only observes the fixed-height bar; title measurements never change its available width.
+private struct DSNavBarLegacyLayout<Title: View, Leading: View, Trailing: View>: View {
+    let title: Title
+    let leading: Leading
+    let trailing: Trailing
+    @State private var widths: [Int: CGFloat] = [:]
+
+    var body: some View {
+        GeometryReader { geometry in
+            let lead = widths[0] ?? 0
+            let trail = widths[1] ?? 0
+            let left = lead > 0 ? lead + 10 : 0
+            let right = geometry.size.width - (trail > 0 ? trail + 10 : 0)
+            let available = max(0, right - left)
+            let fitted = min(widths[2] ?? available, available)
+            let centered = geometry.size.width / 2 - fitted / 2
+            let x = centered >= left && centered + fitted <= right ? centered : left + (available - fitted) / 2
+            ZStack(alignment: .leading) {
+                HStack(spacing: 0) {
+                    leading.fixedSize().background(measure(0))
+                    Spacer(minLength: 0)
+                    trailing.fixedSize().background(measure(1))
+                }
+                title
+                    .fixedSize(horizontal: true, vertical: false)
+                    .background(measure(2))
+                    .frame(width: available, alignment: .leading)
+                    .hidden().accessibilityHidden(true)
+                title
+                    .frame(width: fitted, alignment: .leading)
+                    .offset(x: x)
+                    .opacity(available > 0 ? 1 : 0)
+                    .accessibilityHidden(available <= 0)
+            }
+            .frame(height: geometry.size.height)
+            .onPreferenceChange(DSNavBarWidthKey.self) { value in
+                if widths != value { widths = value }
+            }
+        }
+    }
+
+    private func measure(_ id: Int) -> some View {
+        GeometryReader { proxy in Color.clear.preference(key: DSNavBarWidthKey.self, value: [id: proxy.size.width]) }
+    }
+}
+
+private struct DSNavBarWidthKey: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
 }
 
 /// Centers the title on screen whenever leading & trailing items leave enough room; if trailing actions are wide
 /// (e.g. a 4-icon glass capsule), centers the title within the open gap between leading and trailing so it never overlaps.
+@available(iOS 16.0, *)
 private struct DSNavBarLayout: Layout {
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         CGSize(width: proposal.width ?? 320, height: proposal.height ?? 44)
@@ -765,7 +835,7 @@ private struct DSNavigation<T: View>: ViewModifier {
                 } trailing: { trailing() }
             }
             .background(STVTheme.bg.ignoresSafeArea())
-            .toolbar(.hidden, for: .navigationBar)
+            .compatNavigationBarHidden()
     }
 }
 
@@ -1025,7 +1095,7 @@ struct PosterCellView: View {
     var subtitle: String? = nil
     @Environment(\.zoomNS) private var ns
     var body: some View {
-        NavigationLink(value: Route.series(series)) {
+        NBNavigationLink(value: Route.series(series)) {
             VStack(alignment: .leading, spacing: 0) {
                 PosterArt(series: series, rank: rank).continuityZoomSource(series.id, in: ns)
                 Text(series.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(STVTheme.text).lineLimit(1)
@@ -1048,7 +1118,7 @@ struct RankListRow: View {
     let rank: Int
     @Environment(\.zoomNS) private var ns
     var body: some View {
-        NavigationLink(value: Route.series(series)) {
+        NBNavigationLink(value: Route.series(series)) {
             HStack(spacing: 12) {
                 Text("\(rank)").font(.system(size: 20, weight: .heavy)).italic()
                     .foregroundStyle(STVTheme.rankColor(rank)).frame(width: 26)
@@ -1065,9 +1135,9 @@ struct RankListRow: View {
                         if series.playCount > 0 {
                             HStack(spacing: 2) {
                                 Image(systemName: "flame").font(.system(size: 11, weight: .semibold))
-                                Text(DS.count(series.playCount))
+                                Text(DS.count(series.playCount)).fontWeight(.semibold)
                             }
-                            .fontWeight(.semibold).foregroundStyle(STVTheme.accentWarm)
+                            .foregroundStyle(STVTheme.accentWarm)
                         }
                     }
                     .font(.system(size: 12)).foregroundStyle(STVTheme.secondary).padding(.top, 7)

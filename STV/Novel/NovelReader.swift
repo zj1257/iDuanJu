@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 import AVFoundation
 
@@ -332,7 +333,7 @@ struct NovelReaderView: View {
         }
         .sheet(isPresented: $showSources) {
             if let sourceURL = book.sourceURL, let bookURL = book.bookURL {
-                NavigationStack {
+                NBNavigationStack {
                     NovelWebDetailView(items: [LegadoSearchItem(name: book.title, author: book.author ?? "", kind: "", intro: "", cover: book.coverURL ?? "", latest: "", bookURL: bookURL, sourceURL: sourceURL, sourceName: LegadoSourceStore.shared.source(sourceURL)?.bookSourceName ?? "当前来源")], onRead: { replacement in
                         showSources = false
                         speaker.stop()
@@ -384,12 +385,12 @@ struct NovelReaderView: View {
         }
         .task {
             // WeRead shows the hint briefly when a book opens.
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.compatSleep(for: .seconds(3))
             withAnimation(.easeOut(duration: 0.6)) { hint = false }
         }
         .task(id: autoTurn) {
             while autoTurn, !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(15))
+                try? await Task.compatSleep(for: .seconds(15))
                 if autoTurn, !menu { handle.controller?.turn(+1) }
             }
         }
@@ -549,7 +550,7 @@ struct NovelReaderView: View {
             }
             .id(scrollEpoch)
             .coordinateSpace(name: "novel.scroll")
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
             .overlay(alignment: .topLeading) {
                 Text(title(ref.chapter)).font(.system(size: 12)).foregroundStyle(pal.secondary)
                     .padding(.horizontal, hMargin).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading).background(pal.bg)
@@ -1040,7 +1041,7 @@ struct NovelReaderView: View {
                         }
                     }
                 }
-                .scrollIndicators(.hidden)
+                .compatHideScrollIndicators()
                 .onAppear { proxy.scrollTo(ref.chapter, anchor: .center) }
             }
         }
@@ -1473,7 +1474,7 @@ struct PillSlider: View {
                     Spacer()
                     trailing.padding(.trailing, 16)
                 }
-                Circle().fill(thumb.shadow(.drop(color: .black.opacity(0.16), radius: dragging ? 5 : 3, y: 1)))
+                Circle().compatShadowFill(thumb, color: .black.opacity(0.16), radius: dragging ? 5 : 3, y: 1)
                     .overlay { if let label { Text(label).font(.system(size: 13, weight: .medium)).foregroundStyle(ink).lineLimit(1).minimumScaleFactor(0.7) } }
                     .frame(width: d, height: d)
                     .scaleEffect(dragging ? 1.1 : 1)

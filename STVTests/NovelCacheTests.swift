@@ -22,12 +22,12 @@ import XCTest
         }
         let loader = NovelWebLoader.shared
         let request = Task { try await loader.load(book, 0) }
-        for _ in 0..<100 where !loader.isLoading(book, 0) { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<100 where !loader.isLoading(book, 0) { try await Task.compatSleep(for: .milliseconds(5)) }
         request.cancel()
-        try await Task.sleep(for: .milliseconds(30))
+        try await Task.compatSleep(for: .milliseconds(30))
         gate.signal()
         do { try await request.value; XCTFail("cancelled load succeeded") } catch is CancellationError {} catch { XCTFail("unexpected: \(error)") }
-        for _ in 0..<100 where loader.isLoading(book, 0) { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<100 where loader.isLoading(book, 0) { try await Task.compatSleep(for: .milliseconds(5)) }
         XCTAssertFalse(NovelStore.shared.isCached(book, 0))
         XCTAssertNil(loader.error(book, 0))
         LegadoHTTP.transport = { request in (Data("<div id='content'>重试正文</div>".utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!) }
@@ -49,10 +49,10 @@ import XCTest
             return (Data("<div id='content'>共享正文</div>".utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         loader.prefetch(book, around: 0)
-        for _ in 0..<100 where !loader.isLoading(book, 1) { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<100 where !loader.isLoading(book, 1) { try await Task.compatSleep(for: .milliseconds(5)) }
         XCTAssertTrue(loader.isLoading(book, 1))
         let foreground = Task { try await loader.load(book, 1) }
-        try await Task.sleep(for: .milliseconds(30))
+        try await Task.compatSleep(for: .milliseconds(30))
         loader.cancelPrefetch(book)
         gate.signal()
         try await foreground.value
@@ -73,14 +73,14 @@ import XCTest
         }
         let loader = NovelWebLoader.shared
         loader.download(book, from: 0, count: nil)
-        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.compatSleep(for: .milliseconds(50)) }
         XCTAssertFalse(loader.downloadStates[book.id]?.active ?? true)
         XCTAssertEqual(store.cachedCount(book), 3)
         LegadoHTTP.transport = { _ in throw URLError(.notConnectedToInternet) }
         try await loader.load(book, 1)
         XCTAssertTrue(store.chapterText(book, 1).contains("离线测试正文"))
         loader.download(book, from: 0, count: nil)
-        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.compatSleep(for: .milliseconds(50)) }
         XCTAssertEqual(loader.downloadStates[book.id]?.failures, 0)
         XCTAssertEqual(loader.downloadStates[book.id]?.completed, 3)
     }
@@ -137,7 +137,7 @@ import XCTest
         }
         let loader = NovelWebLoader.shared
         loader.download(book, from: 0, count: nil)
-        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.compatSleep(for: .milliseconds(50)) }
         XCTAssertEqual(NovelStore.shared.cachedCount(book), 1)
         XCTAssertEqual(loader.downloadStates[book.id]?.failures, 1)
         LegadoHTTP.transport = { request in
@@ -145,7 +145,7 @@ import XCTest
             return (Data("<div id='content'>恢复后的正文</div>".utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         loader.download(book, from: 0, count: nil)
-        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<100 where loader.downloadStates[book.id]?.active == true { try await Task.compatSleep(for: .milliseconds(50)) }
         XCTAssertEqual(NovelStore.shared.cachedCount(book), 3)
         XCTAssertEqual(loader.downloadStates[book.id]?.failures, 0)
     }

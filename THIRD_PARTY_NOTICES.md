@@ -1,5 +1,13 @@
 # Third-party notices (i短剧 / STV multi-source)
 
+## NavigationBackport — MIT (iOS 15 compatibility)
+- https://github.com/johnpatrickmorgan/NavigationBackport, tag 0.11.5, commit
+  `5baf99855f6a0a02022f9b479cc41ad99a8e070c`.
+- Vendored in `Packages/NavigationBackport` (sources, tests, manifest and LICENSE); two lines of trailing whitespace were removed.
+- Copyright (c) 2022 johnpatrickmorgan. Full license is also bundled at
+  `STV/Resources/Licenses/NavigationBackport-LICENSE.txt`.
+- Provides path/value navigation on iOS 15; defaults to native NavigationStack on iOS 16 and later.
+
 ## UAV-Downloader — Apache License 2.0
 Copyright © ALOS (https://github.com/Alos21750/UAV-Downloader), commit de92300 (latest as of 2026-11-10).
 MissAV / Jable / SupJav / Hanime1 / Huangguo-AI parsing logic was ported to Swift (regex instead of BeautifulSoup)

@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import WebKit
 import CoreImage.CIFilterBuiltins
 import UniformTypeIdentifiers
@@ -380,7 +381,7 @@ struct MusicSettingsView: View {
                                     Spacer()
                                     if idx > 0 {
                                         Button {
-                                            withAnimation(.snappy) { mfStore.promote(cfg.id) }
+                                            withAnimation(.compatSnappy) { mfStore.promote(cfg.id) }
                                             showToast("已置顶 \(cfg.name)")
                                         } label: {
                                             Image(systemName: "arrow.up.to.line")
@@ -526,7 +527,7 @@ struct MusicSettingsView: View {
                                     Spacer()
                                     if idx > 0 {
                                         Button {
-                                            withAnimation(.snappy) { lxStore.promote(cfg.id) }
+                                            withAnimation(.compatSnappy) { lxStore.promote(cfg.id) }
                                         } label: {
                                             Image(systemName: "arrow.up.to.line")
                                                 .font(.system(size: 12, weight: .bold))
@@ -754,7 +755,7 @@ struct MusicSettingsView: View {
             .padding(.top, 8)
             .padding(.bottom, player.shouldShowGlobalMiniBar ? 96 : 36)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .background(YMTheme.base(scheme).ignoresSafeArea())
         .dsNavigation("音乐与音源设置")
         .dsToast($toast, icon: "checkmark.circle.fill", bottom: player.shouldShowGlobalMiniBar ? 78 : 18)
@@ -2481,7 +2482,7 @@ struct MusicArtistDetailView: View {
                 // Collapsible Artist Bio
                 if let bio = detail?.bio, !bio.isEmpty {
                     Button {
-                        withAnimation(.snappy) { bioExpanded.toggle() }
+                        withAnimation(.compatSnappy) { bioExpanded.toggle() }
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(bio)
@@ -2530,7 +2531,7 @@ struct MusicArtistDetailView: View {
                             spacing: 16
                         ) {
                             ForEach(d.albums) { al in
-                                NavigationLink(value: Route.musicAlbum(MusicAlbumRef(
+                                NBNavigationLink(value: Route.musicAlbum(MusicAlbumRef(
                                     name: al.name,
                                     albumId: al.id,
                                     artist: al.artist,
@@ -2560,7 +2561,7 @@ struct MusicArtistDetailView: View {
             }
             .padding(.bottom, player.shouldShowGlobalMiniBar ? 96 : 36)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .background(YMTheme.base(scheme).ignoresSafeArea())
         .dsNavigation(ref.name)
         .task(id: ref.id) {
@@ -2600,7 +2601,7 @@ struct MusicAlbumDetailView: View {
                         .font(.system(size: 22, weight: .black))
                         .foregroundStyle(YMTheme.fg(scheme))
                         .multilineTextAlignment(.center)
-                    NavigationLink(value: Route.musicArtist(MusicArtistRef(
+                    NBNavigationLink(value: Route.musicArtist(MusicArtistRef(
                         name: detail?.artist ?? ref.artist,
                         artistId: detail?.artistId ?? ref.artistId,
                         source: ref.source,
@@ -2696,7 +2697,7 @@ struct MusicAlbumDetailView: View {
             }
             .padding(.bottom, player.shouldShowGlobalMiniBar ? 96 : 36)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .background(YMTheme.base(scheme).ignoresSafeArea())
         .dsNavigation(ref.name)
         .dsToast($toast, icon: "checkmark.circle.fill", bottom: player.shouldShowGlobalMiniBar ? 78 : 18)
@@ -2799,7 +2800,7 @@ struct MusicTrackListView: View {
             }
             .padding(.bottom, player.shouldShowGlobalMiniBar ? 96 : 36)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .background(YMTheme.base(scheme).ignoresSafeArea())
         .dsNavigation(title)
         .dsToast($toast, icon: "checkmark.circle.fill", bottom: player.shouldShowGlobalMiniBar ? 78 : 18)
@@ -2973,7 +2974,7 @@ struct MusicDailyRecView: View {
             }
             .padding(.bottom, player.shouldShowGlobalMiniBar ? 96 : 36)
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .background(YMTheme.base(scheme).ignoresSafeArea())
         .dsNavigation("每日推荐")
         .dsToast($toast, icon: "checkmark.circle.fill", bottom: player.shouldShowGlobalMiniBar ? 78 : 18)

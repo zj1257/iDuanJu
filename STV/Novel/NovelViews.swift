@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 import UIKit
 import UniformTypeIdentifiers
 
@@ -11,7 +12,13 @@ struct NovelTextView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextView {
         // TextKit 1 sizes CJK chapters synchronously so scroll mode never collapses or drifts on jump.
-        let v = UITextView(usingTextLayoutManager: false)
+        let v: UITextView
+        if #available(iOS 16.0, *) {
+            v = UITextView(usingTextLayoutManager: false)
+        } else {
+            // The pre-16 initializer uses TextKit 1 and intrinsic-size measurement.
+            v = NovelLegacyTextView(frame: .zero, textContainer: nil)
+        }
         v.isEditable = false
         v.isSelectable = false
         v.isScrollEnabled = false
@@ -28,8 +35,10 @@ struct NovelTextView: UIViewRepresentable {
         guard context.coordinator.shown !== text else { return }
         context.coordinator.shown = text
         v.attributedText = text
+        if #unavailable(iOS 16.0) { v.invalidateIntrinsicContentSize() }
     }
 
+    @available(iOS 16.0, *)
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         let w = max(1, proposal.width ?? 320)
         if let h = proposal.height, h.isFinite, h > 0 { return CGSize(width: w, height: h) }
@@ -39,6 +48,25 @@ struct NovelTextView: UIViewRepresentable {
         }
         let fit = ceil(uiView.sizeThatFits(CGSize(width: w, height: .greatestFiniteMagnitude)).height)
         return CGSize(width: w, height: max(24, fit))
+    }
+}
+
+/// iOS 15 does not call UIViewRepresentable.sizeThatFits. Report a width-dependent
+/// intrinsic height instead, invalidating only when the actual bounds width changes.
+private final class NovelLegacyTextView: UITextView {
+    private var measuredWidth: CGFloat = 0
+
+    override var intrinsicContentSize: CGSize {
+        let width = bounds.width.isFinite && bounds.width > 0 ? bounds.width : 320
+        let height = ceil(super.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height)
+        return CGSize(width: UIView.noIntrinsicMetric, height: max(24, height))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width.isFinite, bounds.width > 0, abs(bounds.width - measuredWidth) > 0.5 else { return }
+        measuredWidth = bounds.width
+        invalidateIntrinsicContentSize()
     }
 }
 
@@ -123,7 +151,7 @@ struct NovelHomeView: View {
             .padding(.bottom, 108)
             .compatScrollContent()
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .overlay(alignment: .bottom) { editBar(books) }
         .homePageInset()
         .dsDialog("部分文件导入失败", isPresented: Binding(get: { !errors.isEmpty }, set: { if !$0 { errors = [] } }), message: errors.joined(separator: "\n")) {
@@ -146,14 +174,14 @@ struct NovelHomeView: View {
         .fullScreenCover(item: $detailBook) { book in
             if let source = book.sourceURL, let url = book.bookURL {
                 if let pluginID = PluginNovelSource.pluginID(from: source) {
-                    NavigationStack {
+                    NBNavigationStack {
                         PluginNovelDetailView(
                             pluginID: pluginID,
                             item: PluginNovelItem(id: url, title: book.title, author: book.author ?? "", cover: book.coverURL ?? "")
                         )
                     }
                 } else {
-                    NavigationStack {
+                    NBNavigationStack {
                         NovelWebDetailView(items: [LegadoSearchItem(name: book.title, author: book.author ?? "", kind: "", intro: "", cover: book.coverURL ?? "", latest: "", bookURL: url, sourceURL: source, sourceName: LegadoSourceStore.shared.source(source)?.bookSourceName ?? "当前书源")])
                     }
                 }
@@ -276,7 +304,7 @@ struct NovelHomeView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
-        .background { RoundedRectangle(cornerRadius: 22, style: .continuous).fill(colors.1.shadow(.drop(color: STVTheme.barShadow, radius: 14, y: 10))).padding(1) }
+        .background { RoundedRectangle(cornerRadius: 22, style: .continuous).compatShadowFill(colors.1, color: STVTheme.barShadow, radius: 14, y: 10).padding(1) }
         .padding(.horizontal, 16)
     }
 
@@ -508,7 +536,7 @@ struct BookShadow: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(Color.black.opacity(0.9).shadow(.drop(color: .black.opacity(0.22), radius: 7, y: 4)))
+                .compatShadowFill(Color.black.opacity(0.9), color: .black.opacity(0.22), radius: 7, y: 4)
                 .padding(1)
         }
     }

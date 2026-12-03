@@ -115,7 +115,7 @@ struct PlayerProgressBar: View {
         GeometryReader { g in
             let w = max(1, g.size.width)
             let thumbX = min(max(0, w * shown), w)
-            ZStack(alignment: .leading) {
+            let track = ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(mini ? 0.16 : 0.22))
                 if !mini {
                     Capsule().fill(.white.opacity(0.42)).frame(width: w * buffered)
@@ -144,7 +144,15 @@ struct PlayerProgressBar: View {
                         .accessibilityIdentifier("player.progress.bubble")
                 }
             }
-            .gesture(mini || duration <= 0 ? nil : scrubGesture(width: w, duration: duration, played: played))
+            Group {
+                if mini || duration <= 0 {
+                    track
+                } else if #available(iOS 16.0, *) {
+                    track.gesture(scrubGesture(width: w, duration: duration, played: played))
+                } else {
+                    track.gesture(scrubDrag(width: w, duration: duration, played: played, tapOnRelease: true))
+                }
+            }
             .compatOnChange(of: dragGestureActive) { active in
                 if !active { cancelInterruptedScrub() }
             }
@@ -155,7 +163,7 @@ struct PlayerProgressBar: View {
             guard let f = drag, clock.sample.duration > 0, co.thumbnails.available else { return }
             let t = f * clock.sample.duration
             if let c = co.thumbnails.cached(at: t) { thumb = c; return }
-            try? await Task.sleep(for: .milliseconds(60))
+            try? await Task.compatSleep(for: .milliseconds(60))
             if let img = await co.thumbnails.image(at: t), drag != nil { thumb = img }
         }
         #if DEBUG
@@ -166,7 +174,7 @@ struct PlayerProgressBar: View {
         }
         .task {
             if !mini, co.scrubDemo == nil, let f = Double(ProcessInfo.processInfo.environment["STV_SCRUB_DEMO"] ?? "") {
-                try? await Task.sleep(for: .seconds(Double(ProcessInfo.processInfo.environment["STV_SCRUB_DELAY"] ?? "") ?? 3))
+                try? await Task.compatSleep(for: .seconds(Double(ProcessInfo.processInfo.environment["STV_SCRUB_DELAY"] ?? "") ?? 3))
                 if co.scrubDemo == nil { co.scrubDemo = f }
             }
         }
@@ -204,10 +212,11 @@ struct PlayerProgressBar: View {
         scrubbing = false
     }
 
-    private func scrubGesture(width w: CGFloat, duration: Double, played: Double) -> some Gesture {
-        let dragPart = DragGesture(minimumDistance: 3)
+    private func scrubDrag(width w: CGFloat, duration: Double, played: Double, tapOnRelease: Bool = false) -> some Gesture {
+        DragGesture(minimumDistance: tapOnRelease ? 0 : 3)
             .updating($dragGestureActive) { _, active, _ in active = true }
             .onChanged { v in
+                if tapOnRelease, drag == nil, hypot(v.translation.width, v.translation.height) < 3 { return }
                 if drag == nil {
                     dragStart = played; scrubbing = true
                     UISelectionFeedbackGenerator().selectionChanged()
@@ -217,13 +226,22 @@ struct PlayerProgressBar: View {
                 clock.scrubPreview = next * duration
                 onInteract()
             }
-            .onEnded { _ in
-                if let f = drag { co.seek(fraction: f) }
+            .onEnded { value in
+                if let f = drag {
+                    co.seek(fraction: f)
+                } else if tapOnRelease, hypot(value.translation.width, value.translation.height) < 3 {
+                    co.seek(fraction: min(1, max(0, value.location.x / max(1, w))))
+                }
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.9)) { drag = nil }
                 clock.scrubPreview = nil
                 scrubbing = false
                 onInteract()
             }
+    }
+
+    @available(iOS 16.0, *)
+    private func scrubGesture(width w: CGFloat, duration: Double, played: Double) -> some Gesture {
+        let dragPart = scrubDrag(width: w, duration: duration, played: played)
         let tapPart = SpatialTapGesture().onEnded { v in
             co.seek(fraction: min(1, max(0, v.location.x / max(1, w))))
             onInteract()
@@ -430,7 +448,7 @@ struct PlayerChromeShotHost: View {
         }
         .preferredColorScheme(.dark)
         .statusBarHidden(true)
-        .persistentSystemOverlays(.hidden)
+        .compatPersistentSystemOverlays(.hidden)
         .task {
             // Timed phases so an external script can screenshot each state.
             try? await Task.sleep(nanoseconds: 1_500_000_000)

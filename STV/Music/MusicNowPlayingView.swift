@@ -944,7 +944,7 @@ struct MusicNowPlayingView: View {
                 }
             }
             .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .compatScrollContentBackground(.hidden)
         }
     }
 

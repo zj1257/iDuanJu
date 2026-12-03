@@ -66,7 +66,7 @@ struct TVBoxConfigView: View {
                 }
                 .padding(.top, 4).padding(.bottom, 40)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .compatScrollDismissesKeyboard(.immediately)
             .task { await showBridge(proxy) }
             .tvboxShot("list") { proxy.scrollTo("tabs", anchor: .top) }
         }

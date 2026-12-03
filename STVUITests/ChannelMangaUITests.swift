@@ -69,7 +69,8 @@ final class ChannelMangaUITests: XCTestCase {
         shot("tg_03_viewer")
         img.doubleTap()
         el("tg.viewer").swipeDown(velocity: .fast)
-        XCTAssertTrue(el("tg.viewer").waitForNonExistence(timeout: 5), "swipe down did not close viewer")
+        let viewerClosed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: el("tg.viewer"))
+        XCTAssertEqual(XCTWaiter.wait(for: [viewerClosed], timeout: 5), .completed, "swipe down did not close viewer")
 
         // Ad post folded by built-in heuristics.
         XCTAssertTrue(el("tg.folded.gallery/6").waitForExistence(timeout: 5), "promo post not folded")

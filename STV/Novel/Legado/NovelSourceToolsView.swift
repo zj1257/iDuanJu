@@ -309,7 +309,7 @@ struct NovelReplaceRulesView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                    .compatScrollContentBackground(.hidden)
                 }
             }
         }
@@ -408,7 +408,7 @@ struct NovelSourceEditorView: View {
                     .font(.system(size: 12, design: .monospaced))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .scrollContentBackground(.hidden)
+                    .compatScrollContentBackground(.hidden)
                     .padding(10)
                     .background(STVTheme.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .padding(.horizontal, 16)

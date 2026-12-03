@@ -26,7 +26,7 @@ import MediaPlayer
     private func ready(_ co: PlaybackCoordinator, _ index: Int) async throws {
         for _ in 0..<200 {
             if co.readyIndex == index { return }
-            try await Task.sleep(for: .milliseconds(10))
+            try await Task.compatSleep(for: .milliseconds(10))
         }
         XCTFail("episode \(index) never became ready")
     }
@@ -47,10 +47,10 @@ import MediaPlayer
         try await ready(co, 0)
         XCTAssertNotNil(co.av.player.currentItem)
         XCTAssertEqual(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyTitle] as? String, "AVPlayer teardown")
-        try await Task.sleep(for: .milliseconds(250))
+        try await Task.compatSleep(for: .milliseconds(250))
 
         co.teardown()
-        try await Task.sleep(for: .milliseconds(150))
+        try await Task.compatSleep(for: .milliseconds(150))
         XCTAssertNil(co.av.player.currentItem, "leaving the player must release the current AVPlayerItem")
         XCTAssertNil(MPNowPlayingInfoCenter.default().nowPlayingInfo, "leaving the player must clear Now Playing metadata")
     }
@@ -91,7 +91,7 @@ import MediaPlayer
         e.onPlaybackRequested?(false)
         XCTAssertTrue(co.paused); XCTAssertTrue(e.isPaused)
         co.didBecomeActive()
-        try await Task.sleep(for: .milliseconds(500))
+        try await Task.compatSleep(for: .milliseconds(500))
         XCTAssertTrue(e.isPaused,"foreground must respect the PiP pause button")
         e.onPlaybackRequested?(true)
         XCTAssertFalse(co.paused); XCTAssertFalse(e.isPaused)
@@ -210,7 +210,7 @@ import MediaPlayer
         co.didEnterBackground(); e.isPaused = true; co.didBecomeActive()
         XCTAssertFalse(e.isPaused)
         co.togglePause()
-        try await Task.sleep(for: .milliseconds(500))
+        try await Task.compatSleep(for: .milliseconds(500))
         XCTAssertTrue(e.isPaused); XCTAssertTrue(co.paused)
     }
 
@@ -227,7 +227,7 @@ import MediaPlayer
         let e = TestPlayerEngine(); e.failLoad = true
         let co = coordinator(e); defer { co.teardown() }
         co.select(0)
-        for _ in 0..<200 where co.errors[0] == nil { try await Task.sleep(for:.milliseconds(10)) }
+        for _ in 0..<200 where co.errors[0] == nil { try await Task.compatSleep(for:.milliseconds(10)) }
         XCTAssertNotNil(co.errors[0]); XCTAssertTrue(co.paused)
         e.failLoad = false
         co.togglePause(); try await ready(co,0)
@@ -258,7 +258,7 @@ import MediaPlayer
         let e = TestPlayerEngine(); e.failLoad = true
         let co = multiLine(e); defer { co.teardown() }
         co.select(0)
-        for _ in 0..<300 where co.errors[0] == nil { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<300 where co.errors[0] == nil { try await Task.compatSleep(for: .milliseconds(10)) }
         XCTAssertNotNil(co.errors[0])
         XCTAssertEqual(co.lineIndex, PlaybackCoordinator.maxAutoSwitches, "three automatic switches, then stop")
         // 重试 starts over with every line allowed again.
@@ -272,7 +272,7 @@ import MediaPlayer
         let co = multiLine(e); defer { co.teardown() }
         co.select(2); try await ready(co, 2)
         e.currentTime = 33
-        try await Task.sleep(for: .milliseconds(600))   // let a tick see the frame
+        try await Task.compatSleep(for: .milliseconds(600))   // let a tick see the frame
         co.selectLine(2); try await ready(co, 2)
         XCTAssertEqual(co.current, 2)
         XCTAssertEqual(co.episodes[2].vid, "c3")
@@ -289,7 +289,7 @@ import MediaPlayer
         XCTAssertEqual(e.currentTime, 5, "live has no timeline")
         let loads = e.loads
         e.onEnded?()   // a live source that ends dropped its connection: same channel, not the next one
-        for _ in 0..<200 where e.loads == loads { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<200 where e.loads == loads { try await Task.compatSleep(for: .milliseconds(10)) }
         XCTAssertEqual(e.loads, loads + 1)
         XCTAssertEqual(co.current, 0); XCTAssertNil(co.errors[0])
     }
@@ -298,12 +298,12 @@ import MediaPlayer
         let e = TestPlayerEngine(); e.holdSeeks = true
         let co = coordinator(e); defer { co.teardown() }
         co.select(0); try await ready(co, 0)
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.compatSleep(for: .milliseconds(400))
         co.seek(fraction: 0.5)
-        try await Task.sleep(for: .milliseconds(600))
+        try await Task.compatSleep(for: .milliseconds(600))
         XCTAssertEqual(co.time, 30, accuracy: 0.1, "the knob must not jump back to the old position")
         e.currentTime = 30.2
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.compatSleep(for: .milliseconds(400))
         XCTAssertEqual(co.time, 30.2, accuracy: 0.1)
     }
 
@@ -342,7 +342,7 @@ import MediaPlayer
         co.seek(fraction: 0.65)
         co.seek(fraction: 0.80)
 
-        try await Task.sleep(for: .milliseconds(250))
+        try await Task.compatSleep(for: .milliseconds(250))
         XCTAssertEqual(e.maxConcurrentSeeks, 1, "rapid scrubber taps must never fire overlapping core seeks")
         XCTAssertLessThan(e.seekTargets.count, 5, "intermediate rapid taps should coalesce to the latest target")
         XCTAssertEqual(e.seekTargets.last ?? -1, 48.0, accuracy: 0.1)
@@ -389,7 +389,7 @@ import MediaPlayer
 
         co.select(0)
         try await ready(co, 0)
-        try await Task.sleep(for: .milliseconds(400))
+        try await Task.compatSleep(for: .milliseconds(400))
         // Playlist duration & dimensions already arrived, but engine is still waiting before frame 0 renders.
         XCTAssertEqual(co.duration, 3600, accuracy: 0.1)
         XCTAssertFalse(co.hasFirstFrame, "must not dismiss loading state just because duration/dimensions arrived")
@@ -397,12 +397,12 @@ import MediaPlayer
 
         // Even if engine transiently reports not waiting before any frame renders or clock advances, stay loading.
         e.isWaiting = false
-        try await Task.sleep(for: .milliseconds(350))
+        try await Task.compatSleep(for: .milliseconds(350))
         XCTAssertFalse(co.hasFirstFrame)
 
         // Once the first frame actually renders / playback starts, hasFirstFrame flips true.
         e.renderedFrame = true
-        try await Task.sleep(for: .milliseconds(350))
+        try await Task.compatSleep(for: .milliseconds(350))
         XCTAssertTrue(co.hasFirstFrame)
         XCTAssertFalse(co.waitingForMedia)
     }
@@ -464,7 +464,7 @@ import MediaPlayer
     var lastPiP: AVPictureInPictureController?
     var pipIdentity: ObjectIdentifier? { exposePiP ? ObjectIdentifier(pipLayer) : nil }
     var routeLabel: String { "test" }
-    var loadDelay: Duration = .zero
+    var loadDelay: CompatDelay = .zero
     var notifyInternalPause = false
     var failLoad = false
     /// Fail this many loads, then succeed.
@@ -474,7 +474,7 @@ import MediaPlayer
     var lastStart: Double?
     /// Accept seeks without moving the clock (a core still fetching).
     var holdSeeks = false
-    var seekDelay: Duration = .zero
+    var seekDelay: CompatDelay = .zero
     var activeSeeks = 0
     var maxConcurrentSeeks = 0
     var seekTargets: [Double] = []
@@ -482,7 +482,7 @@ import MediaPlayer
     var rateCalls: [Double] = []
     func supports(_ src: PlaybackCoordinator.Source) -> Bool { true }
     func load(_ src: PlaybackCoordinator.Source, stream: HGStream?, start: Double?, title: String) async throws {
-        try await Task.sleep(for:loadDelay); isPaused = true
+        try await Task.compatSleep(for:loadDelay); isPaused = true
         loads += 1
         lastStart = start
         if failLoads > 0 { failLoads -= 1; throw URLError(.cannotOpenFile) }
@@ -496,7 +496,7 @@ import MediaPlayer
         activeSeeks += 1
         maxConcurrentSeeks = max(maxConcurrentSeeks, activeSeeks)
         seekTargets.append(seconds)
-        if seekDelay > .zero { try? await Task.sleep(for: seekDelay) }
+        if seekDelay > .zero { try? await Task.compatSleep(for: seekDelay) }
         if !holdSeeks { currentTime = seconds }
         activeSeeks -= 1
     }

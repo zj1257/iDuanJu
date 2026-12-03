@@ -190,7 +190,7 @@ struct TGManageView: View {
             }
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
+        .compatScrollContentBackground(.hidden)
         .environment(\.editMode, $editMode)
         .dsNavigation("频道管理") {
             DSBarButton(title: editMode.isEditing ? "完成" : "编辑") { withAnimation(DS.panel) { editMode = editMode.isEditing ? .inactive : .active } }
@@ -279,7 +279,7 @@ struct TGRulesView: View {
                     }
                 }
                 DSSection("导入 / 导出", separatorInset: 58) {
-                    ShareLink(item: store.exportText, preview: SharePreview("i短剧 频道屏蔽规则")) {
+                    CompatShareLink(item: store.exportText, previewTitle: "i短剧 频道屏蔽规则") {
                         DSRowLabel(title: "导出（JSON）", icon: "square.and.arrow.up", chevron: true).dsRow()
                     }
                     .buttonStyle(DSRowPress())
@@ -372,7 +372,7 @@ struct TGSearchView: View {
             }
             .padding(.bottom, 30)
         }
-        .scrollDismissesKeyboard(.immediately)
+        .compatScrollDismissesKeyboard(.immediately)
         .dsNavigation("搜索频道")
         .compatOnChange(of: online) { if searched { run() } }
         .compatOnChange(of: channel) { if searched { run() } }
@@ -432,7 +432,7 @@ struct DownloadsView: View {
                     }
                 }
                 .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+                .compatScrollContentBackground(.hidden)
             }
         }
         .dsNavigation("下载管理")
@@ -564,7 +564,7 @@ struct TDLibSettingsView: View {
             .padding(.top, 4).padding(.bottom, 32)
         }
         .accessibilityIdentifier("tdlib.view")
-        .scrollDismissesKeyboard(.interactively)
+        .compatScrollDismissesKeyboard(.interactively)
         .dsNavigation("TDLib 登录")
         .dsToast($message)
         // Entering the page restores a saved session if launch-time bootstrap hasn't yet.

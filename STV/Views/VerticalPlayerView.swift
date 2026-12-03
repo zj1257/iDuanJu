@@ -265,10 +265,10 @@ struct PlayerScreen: View {
         }
         .background(Color.black.ignoresSafeArea())
         .background(InteractivePopEnabler())
-        .toolbar(.hidden, for: .navigationBar)
-        .toolbar(.hidden, for: .tabBar)
+        .compatNavigationBarHidden()
+        .compatTabBarHidden()
         .statusBarHidden(landscape || !controlsVisible || panel == .danmaku)
-        .persistentSystemOverlays(.hidden)
+        .compatPersistentSystemOverlays(.hidden)
         .task(id: co.current) {
             guard !series.source.isLongVideo, suppliedDetail == nil, co.autoNextDrama,
                   let cur = co.current, let d = co.detail, !co.episodes.isEmpty,
@@ -285,7 +285,7 @@ struct PlayerScreen: View {
         }
         .task { await screenshotHooks() }
         .task(id: lastInteraction) {
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            do { try await Task.compatSleep(for: .seconds(3)) } catch { return }
             guard !noAutoHide, !co.paused || locked else { return }
             withAnimation(.easeOut(duration: 0.2)) { showChrome = false }
         }
@@ -351,7 +351,7 @@ struct PlayerScreen: View {
                 revealedIndex = nil
                 return
             }
-            try? await Task.sleep(for: .milliseconds(90))
+            try? await Task.compatSleep(for: .milliseconds(90))
             guard !Task.isCancelled, co.readyIndex == idx, co.hasFirstFrame else { return }
             revealedIndex = idx
             releaseHeldIfSettled()
@@ -362,7 +362,7 @@ struct PlayerScreen: View {
                 return
             }
             if !showLoadingSpinner {
-                try? await Task.sleep(for: .milliseconds(280))
+                try? await Task.compatSleep(for: .milliseconds(280))
             }
             if !Task.isCancelled, currentIsLoadingOrBuffering {
                 showLoadingSpinner = true
@@ -1235,7 +1235,7 @@ struct PlayerScreen: View {
                                onLine: { idx in co.selectLine(idx); closePanel() }) { s in
                     co.choose(s, for: i); closePanel()
                 }
-            }.scrollIndicators(.hidden)
+            }.compatHideScrollIndicators()
         case .audio:
             VStack(alignment: .leading, spacing: 0) {
                 TrackPopover(title: "音轨", options: co.audioOptions, selected: co.audioSelected, allowsOff: false,
@@ -1281,12 +1281,12 @@ struct PlayerScreen: View {
                     onReset: { showOSD("弹幕设置已重置") }
                 )
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
         case .more:
             ScrollView {
                 moreSettingsContent
             }
-            .scrollIndicators(.hidden)
+            .compatHideScrollIndicators()
         }
     }
 
@@ -1344,7 +1344,7 @@ struct PlayerScreen: View {
             withAnimation(.easeOut(duration: 0.12)) { seekRun = (total, now) }
             flashChrome()
             Task {
-                try? await Task.sleep(for: .seconds(1.2))
+                try? await Task.compatSleep(for: .seconds(1.2))
                 if seekRun?.at == now { withAnimation(.easeIn(duration: 0.2)) { seekRun = nil } }
             }
         }
@@ -1355,7 +1355,7 @@ struct PlayerScreen: View {
         withAnimation(.easeOut(duration: 0.15)) { osd = text }
         flashChrome()
         Task {
-            try? await Task.sleep(for: .seconds(1.4))
+            try? await Task.compatSleep(for: .seconds(1.4))
             if osd == text { withAnimation(.easeIn(duration: 0.25)) { osd = nil } }
         }
     }
@@ -1478,7 +1478,7 @@ struct PlayerScreen: View {
         if env["STV_KEEP_CHROME"] == "1" { noAutoHide = true }
         #if DEBUG
         if let a = env["STV_ADJUST"], !a.isEmpty {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.compatSleep(for: .seconds(6))
             let parts = a.split(separator: ":"); let side: AdjustSide = parts.first == "volume" ? .volume : .brightness
             adjuster.begin(side); adjuster.change(side, fraction: (Double(parts.last ?? "") ?? 0.5) - (adjuster.hud?.value ?? 0))
         }
@@ -1487,11 +1487,11 @@ struct PlayerScreen: View {
             || env["STV_SEEK"] != nil
         guard wantsState else { return }
         if let t = Double(env["STV_SEEK"] ?? "") {
-            for _ in 0..<80 where co.duration <= 0 || co.readyIndex == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            for _ in 0..<80 where co.duration <= 0 || co.readyIndex == nil { try? await Task.compatSleep(for: .milliseconds(250)) }
             if co.duration > 0 { co.seek(fraction: t / co.duration) }
         }
-        try? await Task.sleep(for: .seconds(Double(env["STV_PANEL_DELAY"] ?? "") ?? 8))
-        if env["STV_LANDSCAPE"] == "1" { OrientationGate.enterLandscape(); try? await Task.sleep(for: .seconds(1.5)) }
+        try? await Task.compatSleep(for: .seconds(Double(env["STV_PANEL_DELAY"] ?? "") ?? 8))
+        if env["STV_LANDSCAPE"] == "1" { OrientationGate.enterLandscape(); try? await Task.compatSleep(for: .seconds(1.5)) }
         if env["STV_PAUSE"] == "1", !co.paused { co.togglePause() }
         if env["STV_HIDE_CHROME"] == "1" { noAutoHide = false; withAnimation { showChrome = false }; return }
         flashChrome()
@@ -1952,7 +1952,7 @@ private struct EpisodeFeed18<Stage: View>: View {
             .scrollTargetLayout()
         }
         .scrollTargetBehavior(.paging)
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .scrollPosition($position, anchor: .top)
         .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentOffset.y }) { _, y in
             lastOffsetY = y
@@ -1983,7 +1983,7 @@ private struct EpisodeFeed18<Stage: View>: View {
                 programmaticScrollUntil = Date().addingTimeInterval(0.30)
                 position.scrollTo(y: expectedY)
                 for delayMs in [16, 60, 140] {
-                    try? await Task.sleep(for: .milliseconds(delayMs))
+                    try? await Task.compatSleep(for: .milliseconds(delayMs))
                     guard !Task.isCancelled else { return }
                     if abs(lastOffsetY - expectedY) > 2 {
                         programmaticScrollUntil = Date().addingTimeInterval(0.25)
@@ -2000,7 +2000,7 @@ private struct EpisodeFeed18<Stage: View>: View {
         }
         .accessibilityIdentifier("player.feed")
         .accessibilityValue(feedSettled ? "idle" : "scrolling")
-        .scrollDisabled(isScrollDisabled)
+        .compatScrollDisabled(isScrollDisabled)
     }
 }
 

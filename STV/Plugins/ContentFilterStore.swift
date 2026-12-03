@@ -229,7 +229,7 @@ struct ContentFilterSettingsView: View {
             }
             .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 36)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .compatScrollDismissesKeyboard(.interactively)
         .onAppear(perform: reload)
     }
 

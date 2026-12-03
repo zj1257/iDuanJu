@@ -1,4 +1,5 @@
 import SwiftUI
+import NavigationBackport
 
 struct ProfileView: View {
     @State private var message: String?
@@ -59,10 +60,10 @@ struct ProfileView: View {
             .padding(.top, 8).padding(.bottom, 24)
             .compatScrollContent()
         }
-        .scrollIndicators(.hidden)
+        .compatHideScrollIndicators()
         .dsStatusFade()
         .dsAmbient(cool: true)
-        .toolbar(.hidden, for: .navigationBar)
+        .compatNavigationBarHidden()
         .sheet(item: Binding(get: { loginPluginID.map(LoginTarget.init) }, set: { loginPluginID = $0?.id })) { t in
             PluginLoginSheet(pluginID: t.id) {
                 if let p = PluginAccountManager.shared.profile(for: t.id) {
@@ -193,7 +194,7 @@ private struct PluginAccountsSection: View {
             .buttonStyle(.plain)
             .padding(.horizontal, 16)
             .sheet(isPresented: $showAllSheet) {
-                NavigationStack {
+                NBNavigationStack {
                     ScrollView {
                         VStack(spacing: 12) {
                             ForEach(loginPlugins) { plugin in
@@ -288,7 +289,7 @@ private struct ProfileLibrary: View {
         if !watching.isEmpty { ContinueRow(items: watching) }
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "我的收藏") {
-                NavigationLink(value: Route.favorites) { MoreLabel(title: favorites.isEmpty ? "管理" : "管理 · \(favorites.count)") }.buttonStyle(.plain)
+                NBNavigationLink(value: Route.favorites) { MoreLabel(title: favorites.isEmpty ? "管理" : "管理 · \(favorites.count)") }.buttonStyle(.plain)
             }
             if favorites.isEmpty {
                 Text("在详情页或播放页点 ♥ 收藏").dsFont(14, relativeTo: .subheadline).foregroundStyle(STVTheme.secondary).padding(.horizontal, 16)
