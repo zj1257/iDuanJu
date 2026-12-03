@@ -37,6 +37,11 @@ trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Payload"
 cp -R DerivedDataRelease/Build/Products/Release-iphoneos/STV.app "$STAGE/Payload/"
 NAME="${STV_PKG_NAME:-${VER}b${BUILD}}"
+# Only the iOS 15 compatibility package needs this; leave ordinary packages alone.
+if [[ "$NAME" == ios15-compat ]]; then
+  python3 scripts/prune-ios15-mpv-stubs.py "$STAGE/Payload/STV.app" "$PWD/DerivedDataRelease" "$LOG_DIR/ios.log" \
+    2>&1 | tee "$LOG_DIR/ios15-stub-cleanup.log"
+fi
 IPA="$OUT/STV-$NAME-unsigned.ipa"
 rm -f "$IPA"; (cd "$STAGE" && zip -qry "$IPA" Payload)
 if [[ "${STV_BUILD_SIMULATOR:-1}" == "1" || "${STV_RUN_TESTS:-0}" == "1" ]]; then

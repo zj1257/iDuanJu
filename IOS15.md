@@ -13,6 +13,10 @@
 3. 构建成功后，在该次运行的 Artifacts 下载 **iDuanJu-ios15-unsigned**，内含 `STV-ios15-compat-unsigned.ipa` 和最低系统检查报告。失败时看 **iDuanJu-ios15-build-logs** 或 Actions 日志。
 4. IPA 需用适用于你设备和系统版本的签名／侧载方式安装。不能把原版 IPA 改个 `Info.plist` 当作此改版。
 
+### 已弃用路径：构建开关
+
+`PACKAGE_SKIP_AUTO_EMBEDDING_STATIC_BINARY_FRAMEWORKS = YES`（Swift Build 源码实现，未见于 Apple 公开 Build Settings Reference）可让 Xcode 26.3 不自动嵌入 Swift Package 静态二进制 framework，从源头避免这 27 个空壳；但它不是“仅跳过无资源框架”的开关，若将来 MPVKit 或其他静态包 framework 需要随包资源就会漏嵌，且非 Apple 官方文档化选项。当前采用上面的日志证据 + 二进制判定的清理方式，而不是依赖这个开关。`REMOVE_STATIC_EXECUTABLES_FROM_EMBEDDED_BUNDLES=NO` 会把静态归档留在包内，`ASSETCATALOG_COMPILER_SKIP_APP_STORE_DEPLOYMENT=YES` 只是不注入空壳但仍复制无可执行文件的框架——都不是解法。
+
 ### 在 Mac 上构建
 
 在解压后的源码根目录执行：
@@ -23,6 +27,8 @@ STV_BUILD_SIMULATOR=0 STV_RUN_TESTS=0 STV_PKG_NAME=ios15-compat \
   bash scripts/package.sh "$PWD/dist"
 python3 scripts/verify-ios15-ipa.py dist/STV-ios15-compat-unsigned.ipa
 ```
+
+只有 `STV_PKG_NAME=ios15-compat` 会触发 `scripts/prune-ios15-mpv-stubs.py`：它核对本次 `ios.log` 里 Xcode 的静态链接和空框架注入证据、检查每个 arm64 占位 dylib 确实无代码／无导出／无真实依赖，并确认 27 个 MPVKit 1.0.0 原始输入是纯静态归档、无资源目录、无运行时引用后，才删除暂存 IPA 副本里这些 `iOS 100.0` 空壳。MPV 的真实解码代码已被静态链接进主程序，TDLib、Python、资源和构建产物不受影响；任何证据缺失都会中止打包，日志见 `logs/ios15-stub-cleanup.log`。
 
 有原仓库副本时也可使用 `.patch`，先切到提交 `b379a775` 建新分支，再运行 `git apply --check /path/to/iDuanJu-v1.0.11-ios15.patch`，通过后运行 `git apply /path/to/iDuanJu-v1.0.11-ios15.patch`。ZIP 本身已应用补丁，不用再执行 `git apply`。
 
@@ -35,5 +41,7 @@ python3 scripts/verify-ios15-ipa.py dist/STV-ios15-compat-unsigned.ipa
 ## 验证状态
 
 已过源码检查、Swift 语法对照和配置检查。已抽查 Python b18 的 iOS arm64 库及扩展（Mach-O 下限 13.0），Libmpv 1.0.0 和 MoltenVK 1.4.2（均为 15.0）。这不等于所有依赖都已验证。**交付物是源码，不含 IPA；没有运行 Xcode 构建，也没有真机验证。**
+
+首次 Actions 编译通过但 IPA 校验失败：Xcode 26.3 给 27 个 MPVKit 静态框架生成 `iOS 100.0` 空占位 dylib。现已在 iOS 15 专用打包路径中回放该日志证据、验证空壳与静态输入后再删除（真实版上游 IPA 与合成 IPA 的离线回放均通过；Python/扩展在真机构建中会按部署目标写成 15.0）。最终仍以 Actions 全绿和 iOS 15 真机验证为准。
 
 建议验收：先确认打包通过最低系统检查，再用 iOS 15 真机实测冷启动、首页→详情→播放→返回、弹窗和横屏、AVPlayer 与 MPV 各一个本地样本；按需再验小说、漫画、Telegram、TVBox 和 Python。iOS 16 以上也宜复测基础导航。
