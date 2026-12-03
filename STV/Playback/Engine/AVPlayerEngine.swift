@@ -60,7 +60,10 @@ import UIKit
         loadedStart = start ?? 0
         awaitingFirstPlay = loadedStart <= 0
         player.volume = 1.0
-        item.nowPlayingInfo = [MPMediaItemPropertyTitle: title]
+        // On iOS 15, PlaybackCoordinator still publishes the shared lock-screen metadata.
+        if #available(iOS 16.0, *) {
+            item.nowPlayingInfo = [MPMediaItemPropertyTitle: title]
+        }
         audioGroup = nil; legibleGroup = nil; audioTracks = []; subtitleTracks = []; selectedAudio = nil; selectedSubtitle = nil
         player.replaceCurrentItem(with: item)
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
@@ -127,20 +130,30 @@ import UIKit
 
     func play(rate: Double) {
         transport.expectPaused(false)
-        player.defaultRate = Float(rate)
+        let requestedRate = Float(rate)
+        if #available(iOS 16.0, *) {
+            player.defaultRate = requestedRate
+        }
         if awaitingFirstPlay {
             awaitingFirstPlay = false
-            player.playImmediately(atRate: Float(rate))
-        } else {
+            player.playImmediately(atRate: requestedRate)
+        } else if #available(iOS 16.0, *) {
             player.play()
+        } else {
+            // On iOS 15, play() resets to 1x. Set the rate directly so normal buffering is preserved.
+            player.rate = requestedRate
         }
     }
 
     func pause() { transport.expectPaused(true); player.pause() }
 
     func setRate(_ rate: Double) {
-        player.defaultRate = Float(rate)
-        if player.rate != 0 { player.rate = Float(rate) }
+        let requestedRate = Float(rate)
+        if #available(iOS 16.0, *) {
+            player.defaultRate = requestedRate
+        }
+        // A speed change while paused must not start playback.
+        if player.rate != 0 { player.rate = requestedRate }
     }
 
     func seek(to seconds: Double) async {

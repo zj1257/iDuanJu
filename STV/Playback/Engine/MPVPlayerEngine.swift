@@ -41,7 +41,9 @@ final class MPVMetalView: UIView {
         contentMode = .scaleAspectFit
         metalLayer.contentsScale = UIScreen.main.scale
         metalLayer.contentsGravity = .resizeAspect
-        metalLayer.wantsExtendedDynamicRangeContent = false
+        if #available(iOS 16.0, *) {
+            metalLayer.wantsExtendedDynamicRangeContent = false
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -107,6 +109,8 @@ final class MPVMetalView: UIView {
     private var sdrToHdrActive = false
 
     private func syncEDR() {
+        // iOS 15 keeps the existing MPV rendering path without a layer EDR toggle.
+        guard #available(iOS 16.0, *) else { return }
         let want = detectedHDR || sdrToHdrActive
         if hostView.metalLayer.wantsExtendedDynamicRangeContent != want {
             hostView.metalLayer.wantsExtendedDynamicRangeContent = want
